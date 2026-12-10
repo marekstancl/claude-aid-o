@@ -5,7 +5,7 @@ language model drew as SVG coordinates were "a joke"; the process stays, the han
   aid-ui-logo-gen.py <project> --spec .aid-ui/logo/gen.json [--dry-run] [--max-cost USD] [--force]
 
 gen.json:
-  {"model": "gpt-image-2.5-sunburst",           (default; gpt-image-2, gpt-image-1 also wired)
+  {"model": "gpt-image-2.6-sunburst",           (default; 2.6-flare, 2.5-*, gpt-image-2, gpt-image-1 also wired)
    "references": [".aid-ui/refs/inspirace/a.jpg", ...],   optional, up to 16: real logos the agent
                                                 found for the level of craft (never copied); sent as
                                                 image inputs through /v1/images/edits
@@ -171,7 +171,7 @@ def main():
     except (OSError, ValueError) as e:
         die("spec or .aid-ui/logo/route.json unreadable: %s" % e)
     slots = {s["id"]: s for s in route.get("slots", []) if isinstance(s, dict) and SLOT_ID.match(str(s.get("id", "")))}
-    model = spec.get("model", "gpt-image-2.5-sunburst")
+    model = spec.get("model", "gpt-image-2.6-sunburst")
     quality = spec.get("quality", "medium")
     mode = spec.get("mode") or ("mark" if route.get("situation") == "app" else "full")   # app: the symbol first
     if mode not in ("full", "mark"):

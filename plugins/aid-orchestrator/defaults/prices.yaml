@@ -67,3 +67,7 @@ images:
     gpt-image-2: {low: 0.06, medium: 0.12, high: 0.21}
     gpt-image-2.5-sunburst: {low: 0.02, medium: 0.04, high: 0.06}
     gpt-image-2.5-flare: {low: 0.02, medium: 0.03, high: 0.05}
+    # 2.6 measured through the eco gateway 2026-12-10: low 1024 824 tokens 0.025; sunburst 1536x1024 medium 0.034,
+    # high 0.041 (1372 tokens). flare medium/high assumed equal to sunburst (not measured).
+    gpt-image-2.6-sunburst: {low: 0.025, medium: 0.034, high: 0.041}
+    gpt-image-2.6-flare: {low: 0.025, medium: 0.034, high: 0.041}
