@@ -1,5 +1,6 @@
 #!/usr/bin/env bats
 # aid-tier: t1
+# aid-bats-jobs: 6
 # P032 Step 7 — aid-fsm.sh PRE-FLIGHT branch enforcement (Step 2)
 # + EXECUTE→GATES gates_report._generated_by precondition (Step 3) +
 # grandfather behavior. P033 Step 9 adds CP2 verifier-output preconditions +

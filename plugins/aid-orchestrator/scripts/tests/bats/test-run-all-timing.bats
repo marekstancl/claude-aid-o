@@ -13,7 +13,7 @@
 #
 # FD-3 HYGIENE: bats-inside-bats holds the parent's fd 3, so every inner runner
 # invocation closes it (`3>&-`). Result count after any edit:
-#   bats --tap test-run-all-timing.bats | grep -cE '^(ok|not ok)'   # == 6
+#   bats --tap test-run-all-timing.bats | grep -cE '^(ok|not ok)'   # == 7
 
 load test-helpers.bash
 
@@ -123,4 +123,15 @@ _rec() { jq -c --arg s "$1" 'select(.suite == $s)' "$JOURNAL"; }
   run bash "$RUNNER" --timing --include-delegated 3>&-
   [ "$status" -eq 0 ]
   [ -n "$(_rec test-slow-t2.bats)" ]
+}
+
+@test "7: a suite that declares aid-bats-jobs runs its cases side by side and is journaled by wall clock" {
+  parallel --version 2>/dev/null | grep -q GNU || skip "GNU parallel not installed"
+  _mk_bats "$TESTS/bats/test-gamma.bats" a:true b:true
+  sed -i '1a # aid-bats-jobs: 2' "$TESTS/bats/test-gamma.bats"
+  run bash "$RUNNER" --timing 3>&-
+  [ "$status" -eq 0 ]
+  rec="$(_rec test-gamma.bats)"
+  [ "$(jq -r '.source' <<<"$rec")" = "wallclock" ]
+  [ "$(jq -r '.cases'  <<<"$rec")" = "2" ]
 }

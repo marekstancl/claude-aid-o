@@ -327,6 +327,12 @@ restamp the tags it moves. Each suite was cheap on its own while the merge path
 grew from 17 to 42 minutes in a month (2026-08-20 to 09-23), because nothing
 checked the sum.
 
+A suite whose cases each build their own `mktemp` project can run them side by
+side: one header line `# aid-bats-jobs: N` and `run-all-tests.sh` passes `--jobs N`
+to bats (needs GNU parallel; absent, the suite runs serially). The journal then
+records the suite's wall clock, not the sum of its cases, because the sum is not
+what a merge waits for. `test-aid-fsm.bats` uses it (254 s → 55 s, 18. 12. 2026).
+
 `scripts/tests/tier-core.txt` is the core the budget never pushes off the merge
 path: the suites that guard what every plan runs through (PM, 2026-09-24).
 Every line there is minutes on every merge; the rest is chosen by cost.

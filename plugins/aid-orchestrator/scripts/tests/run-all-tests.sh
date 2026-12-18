@@ -213,6 +213,9 @@ record_suite_duration() {
   local suite="$1" runner="$2" wall_ms="$3" exit_code="$4" output="$5"
   local never_ran="${6:-false}"
   local duration_ms="$wall_ms" source="wallclock" cases=1 censored="false"
+  # Cases that ran side by side: their durations summed are not what a merge
+  # waits for, the wall clock is.
+  local keep_wall="${SUITE_PARALLEL:-0}"
 
   # A suite that never executed (bats absent) took ~0 ms and passed no cases.
   # Recorded plainly, the assigner would read that as the cheapest suite in the
@@ -230,7 +233,7 @@ record_suite_duration() {
       sum="$(jq -r '[.cases[].duration_ms] as $d
                     | if ($d | length) == 0 or ($d | map(. == null) | any)
                       then "" else ($d | add) end' <<<"$parsed" 2>/dev/null)"
-      if [[ "$sum" =~ ^[0-9]+$ ]]; then
+      if [[ "$sum" =~ ^[0-9]+$ && "$keep_wall" != 1 ]]; then
         duration_ms="$sum"; source="bats_timing"
       fi
       n="$(jq -r '.cases | length' <<<"$parsed" 2>/dev/null)"
@@ -484,7 +487,7 @@ for suite in "${SUITES[@]}"; do
 
   # Run the suite, capturing output and exit code
   suite_output=""
-  suite_exit=0
+  suite_exit=0; SUITE_PARALLEL=0
   bats_missing_hard_fail=0
   wall_start_ms=0
   [[ "$TIMING" -eq 1 ]] && wall_start_ms="$(date -u +%s%3N)"
@@ -505,10 +508,20 @@ for suite in "${SUITES[@]}"; do
         suite_exit=1
         bats_missing_hard_fail=1
       fi
-    elif [[ "$BATS_TIMED" -eq 1 ]] && bats_timing_can_time_argv "$BATS_BIN"; then
-      suite_output="$("$BATS_BIN" --timing "$suite" 2>&1)" && suite_exit=0 || suite_exit=$?
     else
-      suite_output="$("$BATS_BIN" "$suite" 2>&1)" && suite_exit=0 || suite_exit=$?
+      # A suite whose cases each own a mktemp project may say so in its header
+      # (`# aid-bats-jobs: N`) and then runs its cases N at a time. Needs GNU
+      # parallel; without it the suite runs serially, as before.
+      jobs_argv=()
+      _bj="$(head -10 "$suite" | sed -n 's/^# aid-bats-jobs: *\([0-9][0-9]*\).*/\1/p' | head -1)"
+      if [[ -n "$_bj" ]] && (( 10#$_bj > 1 )) && parallel --version 2>/dev/null | grep -q GNU; then
+        jobs_argv=(--jobs "$((10#$_bj))"); SUITE_PARALLEL=1
+      fi
+      if [[ "$BATS_TIMED" -eq 1 ]] && bats_timing_can_time_argv "$BATS_BIN"; then
+        suite_output="$("$BATS_BIN" --timing ${jobs_argv[@]+"${jobs_argv[@]}"} "$suite" 2>&1)" && suite_exit=0 || suite_exit=$?
+      else
+        suite_output="$("$BATS_BIN" ${jobs_argv[@]+"${jobs_argv[@]}"} "$suite" 2>&1)" && suite_exit=0 || suite_exit=$?
+      fi
     fi
     [[ "$VERBOSE" -eq 1 ]] && echo "$suite_output"
   elif [[ "$VERBOSE" -eq 1 ]]; then
