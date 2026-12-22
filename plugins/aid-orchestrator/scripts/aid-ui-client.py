@@ -1070,7 +1070,7 @@ def verify(project, place, web):
         if not os.path.isfile(local) or hashlib.sha256(served).hexdigest() != sha_file(local):
             die(f"VERIFY: {web.rstrip('/')}{path} serves another version than {os.path.relpath(local, project)}; rebuild or point --web at this one")
     wj(os.path.join(out, "capture-list.json"), lst)
-    r = subprocess.run(["node", os.path.join(HERE, "..", "lib", "ui-fidelity", "aid-ui-capture.mjs"), os.path.join(out, "capture-list.json"),
+    r = subprocess.run(["bash", os.path.join(HERE, "aid-ui-tool.sh"), "capture", os.path.join(out, "capture-list.json"),
                         os.path.join(out, "capture.json")], capture_output=True, text=True)
     if r.returncode:
         die("VERIFY: the version could not be captured: " + (r.stderr or r.stdout).strip()[-300:])

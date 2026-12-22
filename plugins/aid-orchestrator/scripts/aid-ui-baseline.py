@@ -32,7 +32,7 @@ tasks.json: [{id, title, steps: [{url?, action?, input?: {<label or name>: value
 import datetime, hashlib, html.parser, json, os, re, subprocess, sys, urllib.parse, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-RUNNER = os.path.join(HERE, "..", "lib", "ui-fidelity", "aid-ui-baseline.mjs")
+TOOL = os.path.join(HERE, "aid-ui-tool.sh")   # installs the browser tools on the first call
 
 
 def die(msg, code=1):
@@ -159,7 +159,7 @@ def cmd_capture(p, url, login):
     out = os.path.join(bdir(p), "capture.part")
     import shutil
     shutil.rmtree(out, ignore_errors=True)   # a crashed run's results are never read as this run's
-    cmd = ["node", RUNNER, "--tasks", os.path.join(bdir(p), "tasks.json"), "--base", url, "--root", bdir(p), "--out", out]
+    cmd = ["bash", TOOL, "baseline", "--tasks", os.path.join(bdir(p), "tasks.json"), "--base", url, "--root", bdir(p), "--out", out]
     if login:
         cmd += ["--login", os.path.abspath(login)]
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=1800)

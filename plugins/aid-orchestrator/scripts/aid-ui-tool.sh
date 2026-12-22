@@ -24,6 +24,8 @@
 #   measure [--storage-state <f>] [--build <id>] <base url> <out.json> <page>...   aid-ui-measure.mjs: what the built site uses
 #                                                      (control roles, fields, type, breakpoints) for
 #                                                      the project design standard (step 7 bod 4)
+#   capture <list.json> <out.json> [workers]           aid-ui-capture.mjs: the visible text of every address (verifier)
+#   baseline <args>                                    aid-ui-baseline.mjs: plays the tasks (aid-ui-baseline.py)
 #   logo-sheet --spec <sheet.json> [--root <project>]  aid-ui-logo-sheet.mjs: every logo direction where
 #   logo-sheet --contact <dir> --out <png> [--root]     ... or the curation contact sheet of every concept PNG in <dir>
 #   logo-sheet --cards <sheet.json> [--root <project>]  (P113) the roles' direction cards: <cards_dir>/<id>.png (default
@@ -51,7 +53,7 @@
 set -euo pipefail
 
 LIB="$(cd "$(dirname "${BASH_SOURCE[0]}")/../lib/ui-fidelity" && pwd)"
-usage() { echo "usage: aid-ui-tool.sh glyph|webp|verify|png|measure|motion|shot|strip|video|logo-sheet|vectorize|wordmark <args>" >&2; exit 2; }
+usage() { echo "usage: aid-ui-tool.sh glyph|webp|verify|png|measure|capture|baseline|motion|shot|strip|video|logo-sheet|vectorize|wordmark <args>" >&2; exit 2; }
 (( $# >= 1 )) || usage
 tool="$1"; shift
 if [[ "$tool" == wordmark ]]; then
@@ -95,6 +97,8 @@ case "$tool" in
   map-page)   js=aid-ui-map-page.mjs ;;     # P118: the t2 test driver of the clickable page
   logo-sheet) js=aid-ui-logo-sheet.mjs ;;
   measure) js=aid-ui-measure.mjs ;;
+  capture) js=aid-ui-capture.mjs ;;
+  baseline) js=aid-ui-baseline.mjs ;;
   motion) js=aid-ui-motion.mjs ;;
   shot)   js=aid-ui-shot.mjs ;;
   strip|video) js=aid-ui-shot.mjs; set -- "$tool" "$@" ;;

@@ -236,3 +236,10 @@ a, b = vb(sys.argv[1]), vb(sys.argv[2])
 assert b[1] + b[3] > a[1] + a[3] + 5, (a, b)   # the second line lies below the name, inside the box
 P
 }
+
+@test "no script starts a browser tool of lib/ui-fidelity by node itself: only the entry installs its packages" {
+  cd "$(dirname "$TOOL")"
+  grep -q 'node "$LIB/$js"' aid-ui-tool.sh   # the pattern below still knows the entry's own call
+  run grep -nE '"node", *(RUNNER|os\.path\.join\(HERE, "\.\.", "lib", "ui-fidelity")|\bnode .*lib/ui-fidelity/aid-ui-[a-z-]+\.mjs' *.py *.sh lib/*.py lib/*.sh
+  [ "$status" -eq 1 ] || { echo "$output"; return 1; }
+}
