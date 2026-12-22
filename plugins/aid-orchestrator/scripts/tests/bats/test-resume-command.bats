@@ -421,6 +421,24 @@ YAML
   [ "$losers" -eq 3 ]
 }
 
+# _claim_at <tool> <text in its arguments> — another resume claims the pointer exactly at that call
+_claim_at() {
+  mkdir -p "$WORK/shim"
+  cat > "$WORK/shim/$1" <<SH
+#!/usr/bin/env bash
+[[ "\$*" == *'$2'* && -f "$ARTIFACT" ]] && mv "$ARTIFACT" "$ARTIFACT.claimed-1"
+exec "$(command -v "$1")" "\$@"
+SH
+  chmod +x "$WORK/shim/$1"
+}
+_lost_race() {
+  echo "$output"
+  [ "$status" -eq 0 ] && [ -f "$ARTIFACT.claimed-1" ] || return 1
+  [[ "$output" == *"$(basename "$ARTIFACT").claimed-1"* ]] || return 1
+  [[ "$output" == *"recorded — nothing by this invocation"* ]] || return 1
+  [[ "$output" != *"unreadable"* ]]
+}
+
 @test "a pointer claimed between being located and being read is a lost race, never an unreadable pointer" {
   init_project
   _seed_map manual
@@ -428,21 +446,23 @@ YAML
   kill_controller_after_spawn
   wait_for_result "$JOBS/bg-attempt-1"
 
-  # The other resume wins exactly at the first read of the pointer.
-  mkdir -p "$WORK/shim"
-  cat > "$WORK/shim/jq" <<SH
-#!/usr/bin/env bash
-[[ "\$*" == *".job_id // "* && -f "$ARTIFACT" ]] && mv "$ARTIFACT" "$ARTIFACT.claimed-1"
-exec "$(command -v jq)" "\$@"
-SH
-  chmod +x "$WORK/shim/jq"
+  _claim_at cat "$ARTIFACT"   # the other resume wins just before the pointer is read
   PATH="$WORK/shim:$PATH" run resume
-  echo "$output"
-  [ "$status" -eq 0 ]
-  [ -f "$ARTIFACT.claimed-1" ]
-  [[ "$output" == *"$(basename "$ARTIFACT").claimed-1"* ]]
-  [[ "$output" == *"recorded — nothing by this invocation"* ]]
-  [[ "$output" != *"unreadable"* ]]
+  _lost_race
+}
+
+@test "a pre-spawn pointer claimed while its fields are being read is a lost race for the job that ran, never a job that never started" {
+  init_project
+  _seed_map manual
+  write_exec_yaml "sleep 3; echo bg-done"
+  kill_controller_after_spawn
+  wait_for_result "$JOBS/bg-attempt-1"
+  jq '.job_id = "pending"' "$ARTIFACT" > "$ARTIFACT.new"; mv "$ARTIFACT.new" "$ARTIFACT"
+
+  _claim_at jq ".command_fingerprint // "
+  PATH="$WORK/shim:$PATH" run resume
+  _lost_race
+  [[ "$output" != *"PRE-SPAWN"* ]]   # the job did start and finished
 }
 
 @test "case 5: a still-running job is a READ-ONLY status report — the artifact is untouched and still claimable later" {

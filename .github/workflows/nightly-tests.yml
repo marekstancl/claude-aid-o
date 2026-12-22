@@ -51,7 +51,7 @@ jobs:
           SUITES: ${{ inputs.suites }}   # through env, never pasted into the script
         run: |
           rc=0
-          [[ "$SUITES" =~ ^[a-z0-9-]+(\ [a-z0-9-]+)*$ ]] || { echo "suites: basenames with one space between, got: '$SUITES'"; exit 2; }
+          [[ "$SUITES" =~ ^[a-z0-9][a-z0-9.-]*(\ [a-z0-9][a-z0-9.-]*)*$ ]] || { echo "suites: basenames with one space between, got: '$SUITES'"; exit 2; }
           read -ra suites <<< "$SUITES"
           for s in "${suites[@]}"; do
             bash plugins/aid-orchestrator/scripts/tests/run-all-tests.sh --only "$s" --verbose || rc=1

@@ -3028,14 +3028,14 @@ cmd_resume() {
     return 0
   fi
 
-  local evidence_dir job_id jobs_dir gate fp next_action run_id
-  evidence_dir="$(dirname "$art")"
-  job_id="$(jq -r '.job_id // ""' "$art" 2>/dev/null || echo "")"
-  jobs_dir="$(jq -r '.jobs_dir // ""' "$art" 2>/dev/null || echo "")"
-  gate="$(jq -r '.gate // ""' "$art" 2>/dev/null || echo "")"
-  fp="$(jq -r '.command_fingerprint // ""' "$art" 2>/dev/null || echo "")"
-  run_id="$(jq -r '.run_id // ""' "$art" 2>/dev/null || echo "")"
-  next_action="$(jq -r '.safe_next_action // ""' "$art" 2>/dev/null || echo "")"
+  local evidence_dir job_id jobs_dir gate fp next_action run_id doc
+  evidence_dir="$(dirname "$art")"; doc="$(cat "$art" 2>/dev/null || true)"   # ONE read: a concurrent claim never leaves half the fields
+  job_id="$(jq -r '.job_id // ""' <<<"$doc" 2>/dev/null || echo "")"
+  jobs_dir="$(jq -r '.jobs_dir // ""' <<<"$doc" 2>/dev/null || echo "")"
+  gate="$(jq -r '.gate // ""' <<<"$doc" 2>/dev/null || echo "")"
+  fp="$(jq -r '.command_fingerprint // ""' <<<"$doc" 2>/dev/null || echo "")"
+  run_id="$(jq -r '.run_id // ""' <<<"$doc" 2>/dev/null || echo "")"
+  next_action="$(jq -r '.safe_next_action // ""' <<<"$doc" 2>/dev/null || echo "")"
   if [[ -z "$job_id" || -z "$gate" ]]; then
     # Gone since it was located = another resume claimed it between the two reads: that is a lost race, not a
     # malformed pointer to inspect by hand.
