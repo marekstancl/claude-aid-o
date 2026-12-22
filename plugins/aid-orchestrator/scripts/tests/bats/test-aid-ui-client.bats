@@ -9,6 +9,8 @@
 # the same prompt and working directory; text never sees OPENAI_API_KEY; every call goes to the cost book; the
 # client agent answers the studio's first open question; the image budget of the project stops the logo model.
 
+load test-helpers.bash
+
 setup() {
   SC="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
   CL="$SC/aid-ui-client.py"; CR="$SC/aid-ui-critic.py"
@@ -73,9 +75,8 @@ EOF
 
 # the critic rates only an address that serves this site: a small server on the site directory
 serve_site() {
-  WPORT=$(( 38000 + RANDOM % 900 )); while ss -ltnH "sport = :$WPORT" | grep -q .; do WPORT=$(( 38000 + RANDOM % 900 )); done   # a port another process holds answers 404
-  python3 -m http.server "$WPORT" --bind 127.0.0.1 --directory "$P/site" >/dev/null 2>&1 & WEBSRV=$!
-  W="http://127.0.0.1:$WPORT/"; for _ in $(seq 200); do curl -s "$W" >/dev/null && return 0; sleep 0.1; done; return 1
+  serve_static "$P/site" || return 1
+  WEBSRV=$SERVE_PID; WPORT=$SERVE_PORT; W="http://127.0.0.1:$WPORT/"
 }
 
 teardown() { [[ -z "${SRV:-}" ]] || kill "$SRV" 2>/dev/null || true; [[ -z "${WEBSRV:-}" ]] || kill "$WEBSRV" 2>/dev/null || true; }
@@ -184,7 +185,7 @@ teardown() { [[ -z "${SRV:-}" ]] || kill "$SRV" 2>/dev/null || true; [[ -z "${WE
 }
 
 @test "answer: the client agent logs in, answers the first open question with a card, a refused answer goes back once; costs summarised" {
-  PORT=$(( 39500 + RANDOM % 400 ))
+  PORT="$(free_port)"
   cat > "$T/studio.py" <<'PY'
 import http.server, json, sys, os
 P, T = sys.argv[2], sys.argv[3]
@@ -265,8 +266,7 @@ PY
   [ -f "$SC/../lib/ui-fidelity/node_modules/.aid-installed" ] || skip "lib/ui-fidelity not installed here"
   W="$T/w"; mkdir -p "$W"
   printf '<html><style>main{display:grid;grid-template-columns:1fr 1fr}@media(max-width:600px){main{grid-template-columns:1fr}}div{height:900px;border:1px solid}</style><main><div>a</div><div>b</div><div>c</div><div>d</div></main></html>' > "$W/index.html"
-  PORT=$(( 39100 + RANDOM % 300 )); python3 -m http.server "$PORT" --bind 127.0.0.1 --directory "$W" >/dev/null 2>&1 & SRV=$!
-  for _ in $(seq 50); do curl -s "http://127.0.0.1:$PORT/" >/dev/null && break; sleep 0.1; done
+  serve_static "$W"; PORT=$SERVE_PORT; SRV=$SERVE_PID
   run bash "$SC/aid-ui-tool.sh" shot "$T/sh" "http://127.0.0.1:$PORT/"; [ "$status" -eq 0 ] || { echo "$output"; return 1; }
   python3 - "$T/sh" <<'PY'
 import sys, struct
@@ -355,7 +355,7 @@ PY
   mkdir -p "$P/.aid-ui/studio"; cp "$FX_MEM" "$P/.aid-ui/studio/history.jsonl"
   mem owner logo > "$T/o.json"
   jq -e '(.my_studio_answers | map(.question)) == ["i1"] and (.pm_decisions | map(.question)) == ["v0","i2"] and .pm_decisions[1].comment == "PM: kóta musí být odsazená"' "$T/o.json" >/dev/null
-  PORT=$(( 39500 + RANDOM % 400 ))
+  PORT="$(free_port)"
   python3 - "$PORT" "$P" <<'PY' & SRV=$!
 import http.server, json, sys
 P = sys.argv[2]
@@ -455,8 +455,7 @@ PY
   [ "$output" = "True True ['http://h/', 'http://h/sluzby/']" ]
   # the verifier compares what the address serves with the pure skeleton: an address serving the old site/ is refused
   echo '{"pages": [{"id": "home", "url": "/", "h1": "x", "sections": []}]}' > "$P/.aid-ui/structure.json"
-  OP=$(( 38900 + RANDOM % 90 )); python3 -m http.server $OP --bind 127.0.0.1 --directory "$P/site" >/dev/null 2>&1 3>&- & OS=$!
-  for _ in $(seq 50); do curl -s "http://127.0.0.1:$OP/" >/dev/null && break; sleep 0.1; done
+  serve_static "$P/site"; OP=$SERVE_PORT; OS=$SERVE_PID
   echo y > "$P/site/index.html"
   run python3 "$SC/aid-ui-client.py" verify "$P" --place struktura --web "http://127.0.0.1:$OP/"; kill $OS
   [ "$status" -eq 1 ]; [[ "$output" == *"serves another version"* ]]

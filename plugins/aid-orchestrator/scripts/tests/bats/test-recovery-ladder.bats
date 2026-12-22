@@ -867,3 +867,8 @@ YAML
   [ "$status" -eq 4 ]
   [ "${lines[-1]}" = "adjudicate refused_record_tampered" ]
 }
+
+@test "membership of a closed set reads the whole set: nothing on stderr where SIGPIPE is ignored (a GitHub runner)" {
+  run bash -c 'trap "" PIPE; source "$LIB"; _slow() { printf "first\n"; sleep 0.2; printf "second\n"; }; _aid_ladder_in_set first _slow; echo "rc=$?"; sleep 0.4'
+  [ "$output" = "rc=0" ] || { echo "$output"; false; }
+}

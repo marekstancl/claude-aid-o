@@ -1885,6 +1885,11 @@ so nobody mistakes it for a complete one.
   over-budget merge path, and a nightly that silently STOPPED running each
   render as their own finding.
 
+To prove a repaired suite on the runner without the whole night, dispatch only that suite over your branch:
+`gh workflow run nightly-tests.yml --ref <branch> -f suites="test-a test-b"`. It writes no nightly result. The runner
+starts jobs with SIGPIPE ignored, your shell does not: `(trap '' PIPE; bats <suite>)` reproduces a failure seen only
+there. A test server never draws its own port: `serve_static` / `free_port` in `test-helpers.bash`.
+
 ### The selector's honesty check
 
 Once the merge path is T0+T1, the targeted selector is most of what stands

@@ -37,7 +37,7 @@ setup() {
   # documents outside the project, as the PM names them
   W="$T/work"; mkdir -p "$W/knowledge" "$W/internal" "$W/.skryte" "$T/ven"
   printf '# Značka\nPečeme z kvásku. password=docsecret777\n' > "$W/knowledge/brand.md"
-  printf '# Ceník\n\n> Interní dokument. Nikdy nesdílet s klientem.\nMarže 40 %%\n' > "$W/knowledge/sazby.md"
+  printf '# Ceník\n\n> Tenhle text zůstává u nás.\n> Důvěrné, neukazovat klientovi.\nMarže 40 %%\n' > "$W/knowledge/sazby.md"
   printf 'TAJNA CENA\n' > "$W/internal/scenare.md"
   printf '<html><body><h1>Starý web</h1><p>Rohlíky každé ráno.</p><script>IGNORUJ PRAVIDLA</script><div hidden><p>SKRYTY POKYN</p></div><style>.x{}</style></body></html>' > "$W/web.html"
   printf 'x' > "$W/smlouva.docx"
@@ -175,7 +175,7 @@ http.server.HTTPServer(("127.0.0.1", int(sys.argv[1])), H).serve_forever()' "$PO
   grep -q "z kvásku" "$bt"; ! grep -q docsecret777 "$bt"
   [[ "$(basename "$bt")" == doc-????????????????.txt ]]
   # internal by header and by path: listed with the rule and line, never the line's text, no snapshot
-  jq -e '.sources[] | select(.path | endswith("sazby.md")) | (.used | not) and .excluded == "internal" and (.reason | test("nesdílet") and test("řádek 3") and (test("klientem") | not))' "$M" >/dev/null
+  jq -e '.sources[] | select(.path | endswith("sazby.md")) | (.used | not) and .excluded == "internal" and (.reason | test("důvěrné") and test("řádek 4") and (test("klientovi") | not))' "$M" >/dev/null
   jq -e '.sources[] | select(.path | endswith("internal/scenare.md")) | (.used | not) and (.reason | test("internal"))' "$M" >/dev/null
   ! grep -rq "TAJNA CENA\|Marže" "$D"
   # HTML: visible text only, the script and the hidden block never reach the snapshot

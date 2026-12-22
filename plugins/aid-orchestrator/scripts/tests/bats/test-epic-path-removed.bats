@@ -59,12 +59,11 @@ _refused() {
   printf 'queue:\n  - epic_id: E-951-1_1\n    status: pending\n' > "$R/.aid-o/config/queue.yaml"
   run bash "$PFSM" plan-run P950 --project-root "$R"
   [[ "$output" != *"epic_path_removed"* ]]
-  [ -f "$R/.aid-o/work/evidence/P950/generation/transaction.json" ]   # it went past the check and opened its transaction
+  [[ "$output" == *"cp1_not_passed"* ]]   # it went past the check: the next one (no plan review here) is what refuses it
   rm -rf "$R/.aid-o/work"
   printf 'queue: []\n' > "$R/.aid-o/config/queue.yaml"
   run bash "$PFSM" plan-run P950 --project-root "$R"
-  [[ "$output" != *"epic_path_removed"* ]]
-  [ -f "$R/.aid-o/work/evidence/P950/generation/transaction.json" ]
+  [[ "$output" != *"epic_path_removed"* ]]; [[ "$output" == *"cp1_not_passed"* ]]
 }
 @test "removed: the direct path still starts — init --direct over a direct plan's manifest entry" {
   source "$AID_PLUGIN_PATH/scripts/tests/lib/aid-test-plan-fixture.sh"

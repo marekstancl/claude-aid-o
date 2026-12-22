@@ -687,3 +687,8 @@ RATIONALE: still not in the allowlist."
   [[ "$output" == *"wait_and_resume"* ]]
   [[ "$output" != *"rerun_targeted"* ]]
 }
+
+@test "membership of a closed set reads the whole set: nothing on stderr where SIGPIPE is ignored (a GitHub runner)" {
+  run bash -c 'trap "" PIPE; source "$LIB"; _aid_ra_action_constants() { printf "first\n"; sleep 0.2; printf "second\n"; }; _aid_ra_is_action first; echo "rc=$?"; sleep 0.4'
+  [ "$output" = "rc=0" ] || { echo "$output"; false; }
+}

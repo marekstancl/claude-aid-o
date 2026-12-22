@@ -99,12 +99,14 @@ _auth() { printf '%s\n' "$1/.aid-o/work/evidence/P900/generation/generation-auth
   [ "$recorded" = "$computed" ]
 }
 
-@test "the CP1 gate is invoked EXACTLY ONCE per plan (the F2 regression)" {
+@test "the CP1 gate is asked twice per plan - before anything is written and at the seal - and a repeated plan-run is refused without asking it" {
   local plan; plan="$(_seed_plan "$TEST_TMPDIR/p")"
   _run_pr
   [ "$status" -eq 0 ]
   [ -f "$(_state)" ]
-  [ "$(_cp1_calls)" = "1" ]
+  [ "$(_cp1_calls)" = "2" ]
+  _run_pr; [ "$status" -eq 1 ]; [[ "$output" == *"plan_run_already_started"* ]]
+  [ "$(_cp1_calls)" = "2" ]
 }
 
 # ─── the blocked path ────────────────────────────────────────────────────

@@ -8,6 +8,8 @@
 # both roles at 8.5 lead to three blind ratings per role of the same web and the verdict; the cost and time of
 # every round, the agent's own work included (13. 10. 2026).
 
+load test-helpers.bash
+
 setup() {
   SC="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"; export SC
   Q="$SC/aid-ui-quality.py"; K="$SC/../skills/ui-design/critic"
@@ -44,9 +46,7 @@ grep -q "^Jsi soudce" <<<"\$p" && role=judge
 python3 -c 'import json,sys; print(json.dumps({"type":"item.completed","item":{"type":"agent_message","text":open(sys.argv[1]).read()}})); print(json.dumps({"type":"turn.completed","usage":{"input_tokens":100000,"cached_input_tokens":0,"output_tokens":1000}}))' "$T/ans-\$role.json"
 SH
   chmod +x "$T/bin/"*
-  WPORT=$(( 38000 + RANDOM % 900 )); while ss -ltnH "sport = :$WPORT" | grep -q .; do WPORT=$(( 38000 + RANDOM % 900 )); done   # a port another process holds answers 404
-  python3 -m http.server "$WPORT" --bind 127.0.0.1 --directory "$P/site" >/dev/null 2>&1 & WEBSRV=$!
-  W="http://127.0.0.1:$WPORT/"; for _ in $(seq 200); do curl -s "$W" >/dev/null && break; sleep 0.1; done
+  serve_static "$P/site"; WEBSRV=$SERVE_PID; WPORT=$SERVE_PORT; W="http://127.0.0.1:$WPORT/"
 }
 
 teardown() { kill "$WEBSRV" 2>/dev/null || true; }
@@ -165,8 +165,13 @@ work() {   # the agent works: one assistant turn in its transcript, now
          and .ratings[0].round == 1 and .ratings[0].scores.prvni_dojem_a_premiovost == 6 and (.ratings[0].to_ten | length) > 0' "$P/.aid-ui/critic/rounds/2/history-owner.json" >/dev/null   # P113: the previous rating too
   jq -e '.findings[0].id' "$P/.aid-ui/critic/rounds/2/tech/bundle/podklady/historie.json" | grep -q tech
   # cost and time per round: the critics, and the agent's work after round 1 belongs to round 1
-  jq -e '.rounds == 2 and .scores == [6, 7] and .history[0].cost.agent_measured == true and .history[0].cost.by.agent > 2
-         and .history[0].cost.by.critic > 0 and (.history[0].cost.minutes | type) == "number" and .cost_total_usd > 2' "$P/.aid-ui/critic/loop.json" >/dev/null  || { jq -c . "$P/.aid-ui/costs.jsonl"; jq -c ".history[] | {n,at,cost}" "$P/.aid-ui/critic/loop.json"; return 1; }
+  jq -e '.rounds == 2 and .scores == [6, 7] and .history[0].cost.agent_measured == true and .history[0].cost.by.agent > 0
+         and .history[0].cost.by.critic > 0 and (.history[0].cost.minutes | type) == "number"' "$P/.aid-ui/critic/loop.json" >/dev/null  || { jq -c . "$P/.aid-ui/costs.jsonl"; jq -c ".history[] | {n,at,cost}" "$P/.aid-ui/critic/loop.json"; return 1; }
+  # both of the agent's turns are booked, once, to the round they followed
+  jq -se '[.[] | select(.provider == "agent") | .units.output // 0] | add == 20000' "$P/.aid-ui/costs.jsonl" >/dev/null
+  jq -e '.history[1].cost.by | has("agent") | not' "$P/.aid-ui/critic/loop.json" >/dev/null
+  # each booked row belongs to one round: the rounds add up to the cost book (amounts follow the price list, so none is pinned)
+  jq -e --argjson book "$(jq -s '[.[] | .usd // 0] | add' "$P/.aid-ui/costs.jsonl")" '((.cost_total_usd + .cost_before_loop_usd) - $book | fabs) < 0.02' "$P/.aid-ui/critic/loop.json" >/dev/null || { jq -c '.cost_total_usd, .cost_before_loop_usd, (.history[] | .cost)' "$P/.aid-ui/critic/loop.json"; return 1; }
   run python3 "$SC/aid-ui-critic.py" freeze "$P" --type web-local --force; [ "$status" -eq 1 ]
   # the owner never rates without the current competitors at both widths
   echo '[{"name":"X","url":"https://x.example/"},{"name":"B","url":"https://b.example/"},{"name":"C","url":"https://c.example/"}]' > "$P/.aid-ui/critic/competitors.json"
@@ -551,8 +556,7 @@ json.dump({"items": {i["key"]: dict(i, status="decided", answer="x", turn="ruka"
   jq '.open = [] | .fixes[] .where = "nikde"' "$T/ans-verify.json" > "$T/a2" && mv "$T/a2" "$T/ans-verify.json"   # a place that is neither a capture key nor file:line
   run python3 "$SC/aid-ui-client.py" verify "$P" --place web --web "$W"; [ "$status" -eq 1 ]
   mkdir -p "$T/old"; echo '<html lang="cs"><body>stará verze</body></html>' > "$T/old/index.html"   # an address serving another version than the files
-  OP=$(( 38900 + RANDOM % 90 )); python3 -m http.server $OP --bind 127.0.0.1 --directory "$T/old" >/dev/null 2>&1 & OS=$!
-  for _ in $(seq 50); do curl -s "http://127.0.0.1:$OP/" >/dev/null && break; sleep 0.1; done
+  serve_static "$T/old"; OP=$SERVE_PORT; OS=$SERVE_PID
   run python3 "$SC/aid-ui-client.py" verify "$P" --place web --web "http://127.0.0.1:$OP/"; kill $OS
   [ "$status" -eq 1 ]; [[ "$output" == *"serves another version"* ]]
   echo '{"fixes": {}, "open": []}' > "$T/ans-verify.json"   # a fix without a verdict is no valid answer (twice, then the stand-in fails)

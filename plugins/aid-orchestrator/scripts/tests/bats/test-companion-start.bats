@@ -19,10 +19,10 @@ setup() {
   ln -s "$AID_PLUGIN_PATH/scripts" "$T/plugin/scripts"          # the real libraries, a stub server
   # index.js stand-in: prints what the real server prints and listens on the port it was given
   cat > "$S/index.js" <<'JS'
-const net = require('net'); const port = Number(process.env.BRAINSTORM_PORT || 40000 + Math.floor(Math.random()*20000));
+const net = require('net'); const port = Number(process.env.BRAINSTORM_PORT || 0);
 const host = process.env.BRAINSTORM_HOST || '127.0.0.1';
 const srv = net.createServer(s => { s.on('error', () => {}); s.end('HTTP/1.0 200 OK\r\nContent-Length: 2\r\n\r\nok'); });   // a probe that connects and drops is not a crash
-srv.listen(port, host, () => console.log(JSON.stringify({type:'server-started', port, host, url_host: process.env.BRAINSTORM_URL_HOST || 'localhost', url: `http://${process.env.BRAINSTORM_URL_HOST || 'localhost'}:${port}`, basis: process.env.BRAINSTORM_BASIS || null})));
+srv.listen(port, host, () => console.log(JSON.stringify({type:'server-started', port: srv.address().port, host, url_host: process.env.BRAINSTORM_URL_HOST || 'localhost', url: `http://${process.env.BRAINSTORM_URL_HOST || 'localhost'}:${srv.address().port}`, basis: process.env.BRAINSTORM_BASIS || null})));
 JS
   cat > "$T/bin/npm" <<'NPM'
 #!/usr/bin/env bash
@@ -71,7 +71,8 @@ _start() { run bash "$S/start-server.sh" "$@"; }
   _start --project-dir "$T/proj" --plan P5 --port 3990                    # loopback: no range rule, but a held port is still refused
   [ "$status" -eq 1 ]; [[ "$output" == *"in use by"* ]]
   _start --project-dir "$T/proj" --plan P5
-  echo "loopback: status=$status output=$output"; [ "$status" -eq 0 ]; local p; p="$(tail -1 <<<"$output" | jq -r .port)"; (( p > 40000 ))
+  echo "loopback: status=$status output=$output"; [ "$status" -eq 0 ]; local p; p="$(tail -1 <<<"$output" | jq -r .port)"; (( p > 3999 ))   # not a companion slot
+  [[ "$(tail -1 <<<"$output" | jq -r .url)" == *":$p" ]]; curl -fsS -o /dev/null "http://127.0.0.1:$p/"
 }
 
 @test "a project companion names its run: no --plan, an unknown run, a run with no topic_kind — each refused with the command to run" {

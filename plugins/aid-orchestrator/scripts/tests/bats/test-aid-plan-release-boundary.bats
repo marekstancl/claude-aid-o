@@ -1558,7 +1558,7 @@ YML
 # still exercises the real production plan-start signature (no fixture-only flag),
 # just with the P068 subcommands simulated present.
 _pfsm_install_plan_final_stub() {
-  local sdir="$TEST_TMPDIR/plan-final-stub-scripts"
+  local sdir="$TEST_TMPDIR/plan-final-stub/scripts"   # a plugin's layout: the libraries find each other through <plugin>/scripts/lib
   # Idempotency guard tests -e on the GENERATED script (sed output is NOT
   # executable, so an earlier `-x` guard was always true and re-ran the ln
   # below on every call). `ln -sfn` is mandatory: without --no-dereference a
@@ -1584,7 +1584,7 @@ _pfsm_install_plan_final_stub() {
 # stay under test instead of being deleted along with the condition that fired
 # them. Same `ln -sfn` + `-e` guard discipline as the positive-control stub.
 _pfsm_install_pre_p068_stub() {
-  local sdir="$TEST_TMPDIR/pre-p068-stub-scripts"
+  local sdir="$TEST_TMPDIR/pre-p068-stub/scripts"   # a plugin's layout: the libraries find each other through <plugin>/scripts/lib
   if [[ ! -e "$sdir/aid-plan-fsm.sh" ]]; then
     mkdir -p "$sdir"
     ln -sfn "$AID_PLUGIN_PATH/scripts/lib" "$sdir/lib"

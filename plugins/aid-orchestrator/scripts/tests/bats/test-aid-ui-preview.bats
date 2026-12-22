@@ -5,11 +5,13 @@
 # its name, a filled spam trap is dropped, an oversized body is 413, other POSTs are 404, no config = no receiver;
 # the log holds no sent value.
 
+load test-helpers.bash
+
 setup() {
   PV="$BATS_TEST_DIRNAME/../../aid-ui-preview.py"; T="$BATS_TEST_TMPDIR"; P="$T/p"; mkdir -p "$P/site" "$P/.aid-ui"
   echo '<html>x</html>' > "$P/site/index.html"; echo secret > "$P/site/.env"
   echo '{"endpoint": "/api/objednanie", "required": ["meno", "telefon"], "honeypot": "website", "max_field": 50}' > "$P/.aid-ui/form.json"
-  PORT=$(( 37000 + RANDOM % 900 )); python3 "$PV" "$PORT" 127.0.0.1 "$P/site" "$P" 2>"$T/log" & SRV=$!
+  PORT="$(free_port)"; python3 "$PV" "$PORT" 127.0.0.1 "$P/site" "$P" 2>"$T/log" & SRV=$!
   U="http://127.0.0.1:$PORT"; for _ in $(seq 50); do curl -s "$U/" >/dev/null && return 0; sleep 0.1; done; return 1
 }
 teardown() { kill "$SRV" 2>/dev/null || true; }

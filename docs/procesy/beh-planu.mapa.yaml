@@ -8,38 +8,38 @@ kroky:
   jmeno: Připraveno
   co: Běh je založený a čeká na start prvního kroku.
   kod:
-  - plugins/aid-orchestrator/scripts/aid-fsm.sh:3895
+  - plugins/aid-orchestrator/scripts/aid-fsm.sh:3898
 - id: EXECUTE
   jmeno: Stavba kroků
   co: Kroky plánu se staví jeden po druhém, po každém revize kroku.
   kod:
-  - plugins/aid-orchestrator/skills/pipeline.md:573
-  - plugins/aid-orchestrator/skills/pipeline.md:1004
+  - plugins/aid-orchestrator/skills/pipeline.md:576
+  - plugins/aid-orchestrator/skills/pipeline.md:1007
 - id: GATES
   jmeno: Brány
   co: Po posledním kroku běží brány (testy a kontroly).
   kod:
-  - plugins/aid-orchestrator/scripts/aid-fsm.sh:4388
-  - plugins/aid-orchestrator/skills/pipeline.md:1005
+  - plugins/aid-orchestrator/scripts/aid-fsm.sh:4391
+  - plugins/aid-orchestrator/skills/pipeline.md:1008
 - id: ESCALATION
   jmeno: Eskalace
   co: 'Selhání, které běh sám nevyřeší: rozhodne opravář, zástupce nebo PM.'
   ceka: true
   kod:
-  - plugins/aid-orchestrator/skills/pipeline.md:1006
-  - plugins/aid-orchestrator/skills/pipeline.md:1180
+  - plugins/aid-orchestrator/skills/pipeline.md:1009
+  - plugins/aid-orchestrator/skills/pipeline.md:1183
 - id: DONE
   jmeno: Hotovo
   co: Brány prošly, běh je hotový a plán jde k uzávěru.
   konec: ok
   kod:
-  - plugins/aid-orchestrator/skills/pipeline.md:1181
+  - plugins/aid-orchestrator/skills/pipeline.md:1184
 - id: ERROR
   jmeno: Chyba / opuštěno
   co: Neopravitelná chyba nebo opuštěný běh (i z hotového běhu, P111).
   konec: bad
   kod:
-  - plugins/aid-orchestrator/scripts/aid-fsm.sh:4103
+  - plugins/aid-orchestrator/scripts/aid-fsm.sh:4106
 prechody:
 - z: READY
   do: EXECUTE

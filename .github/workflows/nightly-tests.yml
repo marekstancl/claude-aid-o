@@ -30,9 +30,36 @@ on:
     # local, which is still comfortably before the morning.
     - cron: '0 21 * * *'
   workflow_dispatch:
+    inputs:
+      suites:
+        description: 'Only these suites (basenames, spaces between); empty = the whole night. Writes no nightly result.'
+        default: ''
 
 jobs:
+  # A repaired suite proved on the runner without the four-hour night. No --timing and no report: the shared
+  # nightly record and the durations journal belong to whole nights only.
+  named-suites:
+    if: ${{ inputs.suites }}
+    runs-on: [self-hosted, eco-dev]
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Run the named suites
+        env:
+          SUITES: ${{ inputs.suites }}   # through env, never pasted into the script
+        run: |
+          rc=0
+          [[ "$SUITES" =~ ^[a-z0-9-]+(\ [a-z0-9-]+)*$ ]] || { echo "suites: basenames with one space between, got: '$SUITES'"; exit 2; }
+          read -ra suites <<< "$SUITES"
+          for s in "${suites[@]}"; do
+            bash plugins/aid-orchestrator/scripts/tests/run-all-tests.sh --only "$s" --verbose || rc=1
+          done
+          exit "$rc"
+
   nightly-portfolio:
+    if: ${{ !inputs.suites }}
     runs-on: [self-hosted, eco-dev]
     # The JOB's own cap. Its default is 360 minutes, and that default — not a
     # platform limit — cancelled the nights of 2026-10-12 and 10-13 at 6 h 1 min
@@ -150,6 +177,7 @@ jobs:
   # result: it re-runs ONE suite in a permuted case order, so the only thing it
   # needs is a checkout.
   isolation-permuted-order:
+    if: ${{ !inputs.suites }}
     runs-on: [self-hosted, eco-dev]
     steps:
       - uses: actions/checkout@v5

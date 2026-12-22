@@ -6,6 +6,7 @@
 # preview runs beside the brand page, and the checks match checks.yaml one to one.
 
 load aid-ui-places
+load test-helpers.bash
 setup_file() { places_template; }
 
 setup() {
@@ -13,7 +14,7 @@ setup() {
   LIB="$SC/../lib/ui-fidelity"
   FX="$BATS_TEST_DIRNAME/../fixtures/aid-ui/verify-site"
   T="$BATS_TEST_TMPDIR"
-  export AID_UI_HOST=127.0.0.1 AID_UI_PREVIEW_PORT=${AID_UI_TEST_PREVIEW_PORT:-39927} AID_UI_BRAND_PORT=${AID_UI_TEST_BRAND_PORT:-39926}   # P113: overridable for a parallel copy
+  export AID_UI_HOST=127.0.0.1 AID_UI_PREVIEW_PORT=$(free_port) AID_UI_BRAND_PORT=$(free_port)
   export AID_UI_STATE_DIR="$T/st"
   PROJ="$T/proj"; SITE="$T/site"; RES="$PROJ/.aid-ui/verify/result.json"
   mkdir -p "$PROJ/docs/brand"

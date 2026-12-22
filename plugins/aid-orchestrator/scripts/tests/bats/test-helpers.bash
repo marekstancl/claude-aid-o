@@ -345,3 +345,29 @@ bind_plan_to_brief() {
     END { if (!had) printf "\n## Acceptance Criteria\n\n%s\n", ac }
   ' "$plan" > "$plan.tmp" && mv "$plan.tmp" "$plan"
 }
+
+# free_port — a free port BELOW the range outgoing connections use (32768-60999): in that range one of them can take
+# the number before the server binds it, and `ss -ltn` does not show it. A server that can bind port 0 itself
+# (serve_static) needs no number at all.
+free_port() {
+  python3 -c '
+import random, socket
+while True:
+    p = random.randrange(20000, 32000)
+    with socket.socket() as s:
+        try: s.bind(("127.0.0.1", p))
+        except OSError: continue
+    print(p); break'
+}
+
+# serve_static <dir> — a small web server on a port it binds itself; sets SERVE_PORT and SERVE_PID (the caller kills it).
+serve_static() {
+  local log; log="$(mktemp "$BATS_TEST_TMPDIR/serve.XXXXXX")"
+  python3 -u -m http.server 0 --bind 127.0.0.1 --directory "$1" >"$log" 2>&1 3>&- & SERVE_PID=$!
+  for _ in $(seq 200); do
+    SERVE_PORT="$(sed -n 's/^Serving HTTP on .* port \([0-9]*\) .*/\1/p' "$log")"
+    [[ -z "$SERVE_PORT" ]] || return 0
+    sleep 0.1
+  done
+  cat "$log"; return 1
+}

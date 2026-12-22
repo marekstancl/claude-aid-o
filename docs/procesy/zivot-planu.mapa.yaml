@@ -13,69 +13,69 @@ kroky:
   jmeno: Slučování práce
   co: Hotové kroky se slučují do větve plánu.
   kod:
-  - plugins/aid-orchestrator/scripts/aid-plan-fsm.sh:2343
-  - plugins/aid-orchestrator/scripts/aid-plan-fsm.sh:8642
+  - plugins/aid-orchestrator/scripts/aid-plan-fsm.sh:2347
+  - plugins/aid-orchestrator/scripts/aid-plan-fsm.sh:8713
 - id: PLAN_SYNC
   jmeno: Srovnání s main
   co: Větev plánu se dorovná s tím, co mezitím přibylo na main.
   kod:
-  - plugins/aid-orchestrator/scripts/aid-plan-fsm.sh:2582
-  - plugins/aid-orchestrator/scripts/aid-plan-fsm.sh:2795
-  - plugins/aid-orchestrator/scripts/aid-plan-fsm.sh:3072
+  - plugins/aid-orchestrator/scripts/aid-plan-fsm.sh:2586
+  - plugins/aid-orchestrator/scripts/aid-plan-fsm.sh:2799
+  - plugins/aid-orchestrator/scripts/aid-plan-fsm.sh:3076
 - id: PLAN_GATES
   jmeno: Brány
   co: Běží testy merge cesty a kontroly, jednou za pokus.
   kod:
-  - plugins/aid-orchestrator/scripts/aid-plan-fsm.sh:3316
-  - plugins/aid-orchestrator/scripts/aid-plan-fsm.sh:3580
+  - plugins/aid-orchestrator/scripts/aid-plan-fsm.sh:3322
+  - plugins/aid-orchestrator/scripts/aid-plan-fsm.sh:3625
 - id: PLAN_REVIEW
   jmeno: Revize celku
   co: Nezávislý revizor čte celý diff proti zadání.
   kod:
-  - plugins/aid-orchestrator/scripts/aid-plan-fsm.sh:4378
+  - plugins/aid-orchestrator/scripts/aid-plan-fsm.sh:4423
 - id: PLAN_FIX
   jmeno: Oprava nálezů
   co: Brány nebo revize našly vadu, agent ji opravuje.
   kod:
-  - plugins/aid-orchestrator/scripts/aid-plan-fsm.sh:3343
-  - plugins/aid-orchestrator/scripts/aid-plan-fsm.sh:6059
+  - plugins/aid-orchestrator/scripts/aid-plan-fsm.sh:3349
+  - plugins/aid-orchestrator/scripts/aid-plan-fsm.sh:6121
 - id: AWAITING_PM
   jmeno: Čeká na merge
   co: Rozhodnutí o vydání je ano, čeká se na merge.
   ceka: true
   kod:
-  - plugins/aid-orchestrator/scripts/aid-plan-fsm.sh:5496
+  - plugins/aid-orchestrator/scripts/aid-plan-fsm.sh:5541
 - id: PLAN_MERGING
   jmeno: Merge do main
   co: Výsledek se slučuje do hlavní větve.
   kod:
-  - plugins/aid-orchestrator/scripts/aid-plan-fsm.sh:6526
-  - plugins/aid-orchestrator/scripts/aid-plan-fsm.sh:8441
+  - plugins/aid-orchestrator/scripts/aid-plan-fsm.sh:6597
+  - plugins/aid-orchestrator/scripts/aid-plan-fsm.sh:8512
 - id: CONFLICT
   jmeno: Konflikt
   co: Slučování narazilo na konflikt, který se musí vyřešit.
   kod:
-  - plugins/aid-orchestrator/scripts/aid-plan-fsm.sh:3111
-  - plugins/aid-orchestrator/scripts/aid-plan-fsm.sh:6315
+  - plugins/aid-orchestrator/scripts/aid-plan-fsm.sh:3115
+  - plugins/aid-orchestrator/scripts/aid-plan-fsm.sh:6377
 - id: CLOSED
   jmeno: Hotovo
   co: Plán je na main a uzavřený.
   konec: ok
   kod:
-  - plugins/aid-orchestrator/scripts/aid-plan-fsm.sh:7179
-  - plugins/aid-orchestrator/scripts/aid-plan-fsm.sh:7183
+  - plugins/aid-orchestrator/scripts/aid-plan-fsm.sh:7250
+  - plugins/aid-orchestrator/scripts/aid-plan-fsm.sh:7254
 - id: ROLLED_BACK
   jmeno: Vráceno zpět
   co: Plán se mergnul a pak se správně vrátil.
   konec: bad
   kod:
-  - plugins/aid-orchestrator/scripts/aid-plan-fsm.sh:9542
+  - plugins/aid-orchestrator/scripts/aid-plan-fsm.sh:9613
 - id: ABORTED
   jmeno: Zrušeno
   co: Plán byl vědomě zrušen, main se nezměnil.
   konec: bad
   kod:
-  - plugins/aid-orchestrator/scripts/aid-plan-fsm.sh:6060
+  - plugins/aid-orchestrator/scripts/aid-plan-fsm.sh:6122
 prechody:
 - z: OPEN
   do: EPIC_INTEGRATION

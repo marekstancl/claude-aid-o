@@ -421,6 +421,30 @@ YAML
   [ "$losers" -eq 3 ]
 }
 
+@test "a pointer claimed between being located and being read is a lost race, never an unreadable pointer" {
+  init_project
+  _seed_map manual
+  write_exec_yaml "sleep 3; echo bg-done"
+  kill_controller_after_spawn
+  wait_for_result "$JOBS/bg-attempt-1"
+
+  # The other resume wins exactly at the first read of the pointer.
+  mkdir -p "$WORK/shim"
+  cat > "$WORK/shim/jq" <<SH
+#!/usr/bin/env bash
+[[ "\$*" == *".job_id // "* && -f "$ARTIFACT" ]] && mv "$ARTIFACT" "$ARTIFACT.claimed-1"
+exec "$(command -v jq)" "\$@"
+SH
+  chmod +x "$WORK/shim/jq"
+  PATH="$WORK/shim:$PATH" run resume
+  echo "$output"
+  [ "$status" -eq 0 ]
+  [ -f "$ARTIFACT.claimed-1" ]
+  [[ "$output" == *"$(basename "$ARTIFACT").claimed-1"* ]]
+  [[ "$output" == *"recorded — nothing by this invocation"* ]]
+  [[ "$output" != *"unreadable"* ]]
+}
+
 @test "case 5: a still-running job is a READ-ONLY status report — the artifact is untouched and still claimable later" {
   init_project
   _seed_map manual
