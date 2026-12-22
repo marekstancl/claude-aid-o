@@ -1064,7 +1064,7 @@ fix path once first; escalate when it does not apply or did not help.
 | `final_review_disabled` | switch `cp7_plan_final_review` back on | **Decision** card; only the PM's words go into `--stage decide --waive-final-review --reason "<words>"`, and the page then says the plan was NOT read as a whole |
 
 **At the end.** `decide` prints `READY` and the plan is `AWAITING_PM`. Render the
-page and the card from the two files it wrote (`aid-plan-close-summary.sh`, `commands/aid-plan.md`, "Plan-final
+page and the card from the two files it wrote (`scripts/lib/aid-plan-close-summary.sh`, `commands/aid-plan.md`, "Plan-final
 / close boundary"). Publish the page with `scripts/aid-pm-page-publish.sh <page> --plan <Pnnn> --kind plan|close|brainstorm --title "<title>"`, then present the chat card verbatim: on `none <page>` publish nothing; on `artifact <page>` publish that body via the Artifact tool; on `link <url>` add one line `Stránka: <url>` under the card; on a failure add one line `Stránka se nezveřejnila: <reason>` and publish nothing else. State no number yourself. **Process maps:** list what the plan changed in the plan's worktree, `git -C <plan worktree> diff --name-only <target branch>...HEAD -- 'docs/procesy/*.postaveno.mapa.yaml'`; for each file, `aid-process-map.sh publish <file>` and one more line under the card, `Procesní mapa se změnila proti schválené: <link>` (or the local path), or on exit 1 `Procesní mapa se nezveřejnila: <reason>`. MERGE runs
 `<fsm> plan-record-decision <plan> MERGE --by pm` (it writes the decision into the
 attempt's directory and prints the path), then

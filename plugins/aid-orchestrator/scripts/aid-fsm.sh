@@ -3037,6 +3037,9 @@ cmd_resume() {
   run_id="$(jq -r '.run_id // ""' "$art" 2>/dev/null || echo "")"
   next_action="$(jq -r '.safe_next_action // ""' "$art" 2>/dev/null || echo "")"
   if [[ -z "$job_id" || -z "$gate" ]]; then
+    # Gone since it was located = another resume claimed it between the two reads: that is a lost race, not a
+    # malformed pointer to inspect by hand.
+    if [[ ! -f "$art" ]]; then _resume_no_artifact_report "$epic_id"; return 0; fi
     _resume_say "$epic_id" "found" "the continuation artifact at ${art} is unreadable (no job_id/gate)"
     _resume_say "$epic_id" "recorded" "nothing — a malformed pointer is never treated as a result"
     _resume_say "$epic_id" "next" "inspect ${art} by hand; rerun the gates when it is understood"

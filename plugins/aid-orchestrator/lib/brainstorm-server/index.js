@@ -7,7 +7,8 @@ const path = require('path');
 const basisMod = require('./basis');   // 2.114.0: the real screen a UI brainstorm's proposal stands beside
 const lifetime = require('./lifetime');  // 2.114.0: ends itself when idle, unless kept; always after 60 days
 
-const PORT = process.env.BRAINSTORM_PORT || (49152 + Math.floor(Math.random() * 16383));
+// 0 = the kernel gives a free port. A drawn number could be one an outgoing connection holds, and the start failed.
+const PORT = process.env.BRAINSTORM_PORT || 0;
 const HOST = process.env.BRAINSTORM_HOST || '127.0.0.1';
 const URL_HOST = process.env.BRAINSTORM_URL_HOST || (HOST === '127.0.0.1' ? 'localhost' : HOST);
 // Hostnames the keep button may be posted from (the port may differ behind a port forward).
@@ -183,12 +184,13 @@ chokidar.watch(SCREEN_DIR, { ignoreInitial: true })
   });
 
 server.listen(PORT, HOST, () => {
+  const port = server.address().port;
   console.log(JSON.stringify({
     type: 'server-started',
-    port: PORT,
+    port,
     host: HOST,
     url_host: URL_HOST,
-    url: `http://${URL_HOST}:${PORT}`,
+    url: `http://${URL_HOST}:${port}`,
     screen_dir: SCREEN_DIR,
     basis: BASIS ? BASIS.basis : null,
     plan: META.plan || null,

@@ -3,6 +3,10 @@
 All notable changes to the AID Orchestrator plugin are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.19.1] — 2026-12-10
+
+- **Logo ve studiu `/aid-ui` kreslí nejnovější obrázkový model OpenAI `gpt-image-2.6-sunburst`** (PM 10. 12. 2026, volba 2A). Dřív `gpt-image-2.5-sunburst`; 2.5 i starší modely zůstávají v ceníku a jdou zvolit v `gen.json`. Ceny 2.6 v `defaults/prices.yaml` jsou změřené přes bránu eco 10. 12. 2026: 1024×1024 low 0,025 USD, medium 0,034, high 0,041 (vysoká kvalita levnější než 2.5); `flare` medium a high odhadem stejně jako `sunburst`.
+
 ## [3.19.0] — 2026-11-27
 
 Panel po otázkách a agent vidí živý náhled sám (PM 9. 11. 2026 po živé ukázce na kopii WANu; hlášení WAN P126). Zadání: `docs/plans/2026-11-09-3190-panel-a-pohled-agenta.md`.

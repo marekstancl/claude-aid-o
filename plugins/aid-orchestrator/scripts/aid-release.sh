@@ -210,11 +210,11 @@ esac
 _release_fsm_guard() {
 STATE_FILE=""
 if [[ -d "$REPO_ROOT/.aid-o/work/runs/" ]]; then
-  STATE_FILE=$(find "$REPO_ROOT/.aid-o/work/runs/" \( -name "fsm-state.yaml" -o -name "state.yaml" \) 2>/dev/null | head -1)
+  STATE_FILE=$(find "$REPO_ROOT/.aid-o/work/runs/" \( -name "fsm-state.yaml" -o -name "state.yaml" \) -print -quit 2>/dev/null)
 fi
 # Also check evidence dirs
 if [[ -z "$STATE_FILE" && -d "$REPO_ROOT/.aid-o/work/evidence/" ]]; then
-  STATE_FILE=$(find "$REPO_ROOT/.aid-o/work/evidence/" -name "fsm-state.yaml" -exec grep -l "state: EXECUTE\|state: GATES\|state: READY" {} \; 2>/dev/null | head -1)
+  STATE_FILE=$(find "$REPO_ROOT/.aid-o/work/evidence/" -name "fsm-state.yaml" -exec grep -q "state: EXECUTE\|state: GATES\|state: READY" {} \; -print -quit 2>/dev/null)
 fi
 
 # P073: decide WOULD-HAVE-BLOCKED independently of --force. The old shape read
@@ -384,9 +384,11 @@ _release_changelog_version() {
   local file="$1" mode="${2:-first}"
   _PROBE_RESULT=""
   [[ "$file" == - || -r "$file" ]] || { echo "ERROR: cannot read $file while detecting version" >&2; return 1; }
-  _PROBE_RESULT="$(awk '/^[[:space:]]*(```|~~~)/ { fence = !fence; next }
-    !fence && match($0, /^## \[[0-9]+\.[0-9]+\.[0-9]+\]/) { print substr($0, 5, RLENGTH - 5) }' "$file" \
-    | if [[ "$mode" == highest ]]; then sort -V | tail -1; else head -1; fi)" || return 1
+  # awk itself picks the first one and reads to the end: `| head -1` closed the pipe early, awk died of SIGPIPE and
+  # pipefail stopped the release of a project with a long CHANGELOG without a word.
+  _PROBE_RESULT="$(awk -v mode="$mode" '/^[[:space:]]*(```|~~~)/ { fence = !fence; next }
+    !fence && match($0, /^## \[[0-9]+\.[0-9]+\.[0-9]+\]/) && (mode == "highest" || !seen++) { print substr($0, 5, RLENGTH - 5) }' "$file" \
+    | sort -V | tail -1)" || return 1
   return 0
 }
 
@@ -955,7 +957,7 @@ git add "${UPDATED[@]}" 2>/dev/null || true
 # Also add any files updated in the config loop (may have been missed)
 git add -u
 
-LAST_FEAT=$(git log --oneline "${LAST_TAG:-HEAD~1}..HEAD" --no-merges --grep="^feat" | head -1 | sed 's/^[a-f0-9]* //' || echo "$BUMP_TYPE bump")
+LAST_FEAT=$(git log -1 --oneline "${LAST_TAG:-HEAD~1}..HEAD" --no-merges --grep="^feat" | sed 's/^[a-f0-9]* //' || echo "$BUMP_TYPE bump")
 git commit -m "release: v${NEW_VERSION} — ${LAST_FEAT}"
 git tag -a "v${NEW_VERSION}" -m "Release v${NEW_VERSION}"
 

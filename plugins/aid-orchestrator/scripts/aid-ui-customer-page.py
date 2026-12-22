@@ -286,6 +286,8 @@ CHECK_WORDS = {"http_200": "dostupnost stránek", "glyph_coverage": "písmo a di
                "facts_match": "údaje na stránce", "brand_assets": "logo a ikony", "links_resources": "odkazy a soubory",
                "required_files": "povinné soubory webu", "axe": "přístupnost", "image_weight": "velikost obrázků",
                "lighthouse_mobile": "rychlost na mobilu", "seo": "hledání na Googlu", "app_task_states": "stavy úloh v aplikaci",
+               "app_flows": "úlohy v aplikaci od začátku do konce", "app_states": "stavy obrazovek v aplikaci",
+               "keyboard_flows": "úlohy v aplikaci jen z klávesnice", "task_recovery": "obnova po chybě v aplikaci",
                "screenshots_reviewed": "kontrola vzhledu stránek", "no_overlap": "nic se nepřekrývá",
                "brand_consistency": "jednotný vzhled značky", "page_weight": "velikost stránky", "business_minimum": "povinné údaje firmy",
                "ai_search": "AI vyhledávače", "brand_package": "balíček značky", "design_standard_doc": "pravidla vzhledu webu",

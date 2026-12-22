@@ -435,7 +435,8 @@ def round_costs(p, rs):
     for i, r in enumerate(rs):
         a, end = costs.ts(r["at"]), (costs.ts(rs[i + 1]["at"]) if i + 1 < len(rs) else time.time())
         # the agent's row is booked when the next round starts and covers the work after this one (the fixes)
-        rows = [x for x in book if (a < costs.ts(x.get("until")) <= end + 1 if x.get("provider") == "agent" else a <= costs.ts(x.get("at")) < end)]
+        # a round's "at" has whole seconds, the row's "until" has fractions: + 1 on BOTH ends, or the row lands in two rounds
+        rows = [x for x in book if (a + 1 < costs.ts(x.get("until")) <= end + 1 if x.get("provider") == "agent" else a <= costs.ts(x.get("at")) < end)]
         by = {}
         for x in rows:
             k = "agent" if x.get("provider") == "agent" else (x.get("purpose") or "?").split(":")[0]
@@ -476,7 +477,7 @@ def write_loop(p):
     st["cost_total_usd"] = round(sum(c["usd"] for c in cost), 2)
     first = costs.ts(rs[0]["at"]) if rs else None   # the build before the loop: not a round's cost, said apart
     st["cost_before_loop_usd"] = round(sum(x.get("usd") or 0 for x in costs.rows(p) if first is not None and
-                                           costs.ts(x.get("until") if x.get("provider") == "agent" else x.get("at")) <= first), 2)
+                                           (costs.ts(x.get("until")) <= first + 1 if x.get("provider") == "agent" else costs.ts(x.get("at")) < first)), 2)
     st["at"] = now()
     wj(os.path.join(cdir(p), "loop.json"), st)
     return st

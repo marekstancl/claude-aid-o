@@ -34,6 +34,7 @@ that is absent from a clean checkout.
 | `commands/aid-setup.md` | `verified` | Configuration; no release cadence. |
 | `commands/aid-stop.md` | `verified` | Emergency stop; no release cadence. P114: the queue edge case is gone. |
 | `commands/aid-ui.md` | `no-scope` | P101. Runs outside the FSM (no AID run, no release); routes to `skills/ui-design/SKILL.md`. |
+| `commands/aid-map.md` | `no-scope` | 3.15.0. Runs outside the FSM (no AID run, no release); routes to `skills/process-maps/SKILL.md`. |
 
 ## Skills
 

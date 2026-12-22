@@ -158,12 +158,14 @@ _aid_ladder_class_constants() {
 
 # _aid_ladder_in_set <name> <set-producing function>
 _aid_ladder_in_set() {
-  local want="$1" fn="$2" x
+  local want="$1" fn="$2" x found=1
   [[ -n "$want" ]] || return 1
+  # Read to the END: leaving at the match closes the pipe under the producer, and where SIGPIPE is ignored
+  # (a GitHub runner) its printf then writes "Broken pipe" to stderr, into the caller's output.
   while IFS= read -r x; do
-    [[ "$x" == "$want" ]] && return 0
+    [[ "$x" == "$want" ]] && found=0
   done < <("$fn")
-  return 1
+  return "$found"
 }
 
 _aid_ladder_is_action() { _aid_ladder_in_set "$1" _aid_ladder_action_constants; }

@@ -48,7 +48,7 @@ version: 1
 audit_run: p041-2026-06-01
 promoted_by: E-046-1_3-step-5
 totals:
-  enforcements: 709 # recompute: yq '.enforcements | length' defaults/enforcement-registry.yaml
+  enforcements: 710 # recompute: yq '.enforcements | length' defaults/enforcement-registry.yaml
   # ── Plan amendments recorded here because this file is the TRACKED authority ──
   # `.aid-o/plans/`, `docs/plans/` and `docs/design/` are gitignored (verified with
   # `git check-ignore`; `docs/extending-aid.md` is the tracked exception), so an
@@ -102,14 +102,14 @@ totals:
   #   run. The {ready:true} -> real plan-file path was separately proven, with
   #   different, genuinely actionable findings, by Step 22's own real run and
   #   by test-integration-e2e-audit-pipeline.sh (Step 24 Part A).
-  mapped_with_verdict: 257 # recomputed via `yq -o=json .enforcements | jq '[.[]|select(.verdict != null and .verdict != "unmapped")]|length'` (ALIGNED 240 + GAP 13 + UNREACHABLE 3 + CONTRADICTORY 1)
-  mapping_pending: 123 # recomputed via `... select(.verdict == "unmapped") ...`; includes the two planned/unmapped writer-only P064 rows (plan_queue_scripted_transitions, plan_final_required_gates_record) until their callers/readers land
+  mapped_with_verdict: 528 # recomputed via `yq -o=json .enforcements | jq '[.[]|select(.verdict != null and .verdict != "unmapped")]|length'` (ALIGNED 504 + GAP 16 + UNREACHABLE 7 + CONTRADICTORY 1)
+  mapping_pending: 127 # recomputed via `... select(.verdict == "unmapped") ...`; includes the two planned/unmapped writer-only P064 rows (plan_queue_scripted_transitions, plan_final_required_gates_record) until their callers/readers land
   # P079 Step 13: these three were recomputed from the file's own commands and
   # corrected a PRE-EXISTING drift, not just P079's own additions — the recorded
   # ALIGNED count had been 142 against 229 actual rows before this plan added
   # eleven. 43 rows carry no `verdict` key at all, which is why the two counts
   # below do not sum to `enforcements`.
-  verdict_distribution: {ALIGNED: 240, GAP: 13, ORPHAN: 0, CONTRADICTORY: 1, UNREACHABLE: 3, unmapped: 123}
+  verdict_distribution: {ALIGNED: 504, GAP: 16, ORPHAN: 0, CONTRADICTORY: 1, UNREACHABLE: 7, unmapped: 127}
 enforcements:
   - {id: plan_final_gate_required, type: 1, source: "scripts/aid-plan-fsm.sh:cmd_plan_finalize --stage gates", instruction: "n/a", severity: blocking, surface: internal-guard, status: active, verdict: ALIGNED, description: "P068 E-068-1_2 Step 2: the plan-final gate profile runs EXACTLY once, against the frozen candidate, and its report is recorded in the RUNTIME plan-boundary manifest bound to candidate_sha. A quarantined gate is never reported as pass; an excluded gate is recorded profile_excluded, never silently dropped. plan-close (Check 5.3) refuses to close without that report, so the gate is a precondition rather than a recommendation.", test: "scripts/tests/bats/test-aid-plan-final-boundary.bats"}
   - {id: plan_final_specialist_review, type: 1, source: "removed (reference/review-successors.md)", instruction: "n/a", severity: blocking, surface: internal-guard, status: removed_scoped, replacement_guard: "final_review_round_required", verdict: ALIGNED, description: "RETIRED by P096 Step 12: the whole-plan round reads what the four specialists read."}

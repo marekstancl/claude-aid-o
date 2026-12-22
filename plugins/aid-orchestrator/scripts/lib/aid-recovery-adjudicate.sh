@@ -218,12 +218,13 @@ _aid_ra_action_constants() {
 
 # _aid_ra_is_action <name> — exact membership of the closed set.
 _aid_ra_is_action() {
-  local want="$1" a
+  local want="$1" a found=1
   [[ -n "$want" ]] || return 1
+  # read to the end, see _aid_ladder_in_set: an early return makes the producer print "Broken pipe"
   while IFS= read -r a; do
-    [[ "$a" == "$want" ]] && return 0
+    [[ "$a" == "$want" ]] && found=0
   done < <(_aid_ra_action_constants)
-  return 1
+  return "$found"
 }
 
 # The forbidden list. A CONSTANT, not a computed one: it names the categories

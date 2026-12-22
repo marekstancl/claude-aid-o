@@ -54,7 +54,7 @@ aplikaci nekopíruje: tytéž nástroje, větev podle druhu.
    „nenastává, protože …" ve stavu selhání. U existující aplikace úloha, která nahrazuje dnešní, nese `replaces`.
 3b. **Fakta appky (povinná u `existing: true`, jinak volitelná; P118):** `aid-ui-client.py facts <projekt>` - pusť je
    na pozadí hned na začátku a mezitím piš soupis a model; Codex a Claude Opus souběžně a nezávisle vytěží z kódu,
-   plánů, rozhodnutí a runbooků, co appka opravdu dělá (Trading 13 minut); soudce
+   plánů, rozhodnutí a runbooků, co appka opravdu dělá (u velké aplikace 13 minut); soudce
    (Codex) vidí oba seznamy naráz a spáruje fakta, která tvrdí totéž, i když mají jiné id nebo jiný rozsah řádků.
    Do `docs/design/app-facts.json` jde jako dohodnuté jen to, co řekli oba (citace ověřená v souboru); dohodnutá fakta
    přežijí další běh. Fakt, který našel jen jeden čtenář, je `unconfirmed` - informuje, nic neblokuje; potřebuje-li
@@ -133,7 +133,7 @@ načtení obrazovky (u výpadku sítě a odmítnutí serverem každým svým `fa
 projektu, ne jen proti zadání obrazovek (P116 kolo 5).
 
 ## 5. Brána
-**Kolo hotové aplikace má trvat kolem 15 minut** (PM 23. 10. 2026, 1A; Trading 22. 10.: s plnou bránou před každým kolem
+**Kolo hotové aplikace má trvat kolem 15 minut** (PM 23. 10. 2026, 1A; velká aplikace 22. 10.: s plnou bránou před každým kolem
 60-90 minut): oprav jen nálezy přijaté v triáži, bez přestavby a přefocování všeho; pak `aid-ui-verify.sh <projekt>
 --quick` (asi 3-4 min, nad tímto modelem i touto verzí webu - starší `self` odmítne) a kolo. **Plná brána (bod 2) běží
 jednou, před předáním** (zapisuje ji balík).

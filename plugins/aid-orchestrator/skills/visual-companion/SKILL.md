@@ -60,7 +60,7 @@ ui:
     env:                       # what points the copy at the DEV API (never a secret: VITE_* lands in the page)
       VITE_API_TARGET: http://10.20.20.22:3501
     allowed_api: [10.20.20.22] # the allowlist: every address in env must resolve to one of these
-    login: ["bash", "scripts/dev-login.sh"]  # prints {"localStorage": {…}, "cookies": […]} - logs YOUR browser in (3.19.0)
+    login: ["bash", "tools/dev-login.sh"]    # prints {"localStorage": {…}, "cookies": […]} - logs YOUR browser in (3.19.0)
 ```
 
 1. `bash $K proto --plan P --live` — the copy in a clean environment (no keys of yours) with `ui.live.env`; its `.env*`
