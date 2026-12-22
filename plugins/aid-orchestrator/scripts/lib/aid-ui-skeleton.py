@@ -277,7 +277,7 @@ return document.querySelector('[data-aid-fail-for="'+k+'"][data-aid-fail-kind="'
 function showRecover(how,v){document.querySelectorAll('[data-aid-recover]').forEach(function(x){if((x.dataset[how]||'').split(' ').indexOf(v)>=0)x.hidden=false;});}   // a recover-only action shows once its own step failed (by the failed action, the task, or the form's screen)
 function clearFail(){document.querySelectorAll('[data-aid-fail-for],[data-aid-error],[data-aid-error-global],[data-aid-recover]').forEach(function(x){x.hidden=true;});}   // a new try shows only its own outcome
 var q=new URLSearchParams(location.search),st=q.get('stav')||'filled',ok=false,done=(q.get('vysledek')||'').split(',');
-if(/\.empty$/.test(st))st='empty';   // a task's empty state is the screen with nothing on it
+if(/\\.empty$/.test(st))st='empty';   // a task's empty state is the screen with nothing on it
 document.querySelectorAll('main [data-aid-state]').forEach(function(e){if(e.dataset.aidState===st)ok=true;});
 if(!ok)st='filled';document.querySelectorAll('main [data-aid-state]').forEach(function(e){e.hidden=e.dataset.aidState!==st;});
 document.querySelectorAll('[data-aid-stav-link]').forEach(function(a){if(a.dataset.aidStavLink===st)a.setAttribute('aria-current','true');});
@@ -295,12 +295,12 @@ var r=document.getElementById(b.dataset.aidReason);if(r)r.hidden=!off;});}
 var an=document.querySelector('[data-aid-stav-oznameni]');if(an&&q.get('stav'))setTimeout(function(){an.textContent='Zobrazen stav: '+(document.querySelector('[data-aid-stav-link="'+st+'"]')||{}).textContent;},400);   // after load: a reader announces it
 document.querySelectorAll('[data-aid-after]').forEach(function(e){e.hidden=done.indexOf(e.dataset.aidAfter)<0;});
 document.querySelectorAll('[data-aid-hide-in]').forEach(function(e){if(e.dataset.aidHideIn.split(' ').indexOf(st)>=0)e.hidden=true;});   // no record, still loading: its actions are not offered
-var rt=/^([a-z0-9-]+)\.(failure|recovery)$/.exec(ts);if(rt)showRecover('aidRecoverTask',rt[1]);
+var rt=/^([a-z0-9-]+)\\.(failure|recovery)$/.exec(ts);if(rt)showRecover('aidRecoverTask',rt[1]);
 if(st==='error'&&main.hasAttribute('data-aid-form'))showRecover('aidRecoverScreen',main.dataset.aidScreen);   // a form's error is its send failing: its own recover action is there
-if(/\.(loading|permission)$/.test(ts))document.querySelectorAll('[data-aid-hide-in~="loading"]').forEach(function(b){b.setAttribute('aria-disabled','true');if(b.tagName==='A')b.removeAttribute('href');else b.disabled=true;});   // the task's state: its sending is off
+if(/\\.(loading|permission)$/.test(ts))document.querySelectorAll('[data-aid-hide-in~="loading"]').forEach(function(b){b.setAttribute('aria-disabled','true');if(b.tagName==='A')b.removeAttribute('href');else b.disabled=true;});   // the task's state: its sending is off
 var inp=document.querySelector('[data-aid-inputs]'),fill=null;try{inp=inp?JSON.parse(inp.textContent):{};}catch(e){inp={};}
-var tm=/^([a-z0-9-]+)\.(failure|recovery|loading|permission)$/.exec(ts);if(tm)fill=inp[tm[1]];else if(['filled','error','loading'].indexOf(q.get('stav'))>=0){for(var k in inp){fill=inp[k];break;}}   // what the person typed stays: show it
-var vt=/^([a-z0-9-]+)\.validation$/.exec(ts);if(vt)document.querySelectorAll('main [id$="-chyba"]').forEach(function(e){var i=document.getElementById(e.id.replace(/-chyba$/,''));
+var tm=/^([a-z0-9-]+)\\.(failure|recovery|loading|permission)$/.exec(ts);if(tm)fill=inp[tm[1]];else if(['filled','error','loading'].indexOf(q.get('stav'))>=0){for(var k in inp){fill=inp[k];break;}}   // what the person typed stays: show it
+var vt=/^([a-z0-9-]+)\\.validation$/.exec(ts);if(vt)document.querySelectorAll('main [id$="-chyba"]').forEach(function(e){var i=document.getElementById(e.id.replace(/-chyba$/,''));
 if(!i||(inp[vt[1]]&&!(i.name in inp[vt[1]])))return;e.hidden=false;i.setAttribute('aria-invalid','true');});   // the message of the task's own fields, where they are
 if(fill)Object.keys(fill).forEach(function(n){var i=document.querySelector('main [name="'+n+'"]');if(i&&!i.value)i.value=fill[n];});
 document.querySelectorAll('[data-aid-draft]').forEach(function(i){var k='aid-draft:'+location.pathname+':'+i.id;try{var v=localStorage.getItem(k);if(v!==null&&!i.value)i.value=v;}catch(e){}

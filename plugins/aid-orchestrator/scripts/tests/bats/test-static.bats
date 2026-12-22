@@ -39,7 +39,7 @@ _unparsable() {
   [[ -n "$files" ]] || { echo "no $kind file found under $root"; return 1; }
   if [[ "$kind" == py ]]; then   # one interpreter for all of them: a start per file costs seconds
     local list; mapfile -t list <<<"$files"   # a name with a space stays one name
-    python3 -c 'import sys
+    python3 -W error::DeprecationWarning -W error::SyntaxWarning -c 'import sys   # a bad escape only warns, and a newer Python prints it to the user
 for f in sys.argv[1:]:
     try: compile(open(f, encoding="utf-8").read(), f, "exec")
     except (SyntaxError, ValueError): print("does not parse: " + f)' "${list[@]}"

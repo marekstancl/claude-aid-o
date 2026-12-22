@@ -12,10 +12,12 @@ jobs:
       - uses: actions/checkout@v5
       - name: Check Last Updated footer
         run: |
-          missing=$(grep -rL "Last Updated:" \
+          # the instruction files only (CONTRIBUTING.md "Individual skill/agent/command files"): references/ holds
+          # adopted third-party texts, critic/ the prompts and gates given to a model - neither carries a date
+          missing=$(grep -rL --include='*.md' --exclude-dir=references --exclude-dir=critic "Last Updated:" \
             plugins/aid-orchestrator/skills/ \
             plugins/aid-orchestrator/commands/ \
-            plugins/aid-orchestrator/agents/ 2>/dev/null || true)
+            plugins/aid-orchestrator/agents/ || true)
           [ -z "$missing" ] || (echo "Missing 'Last Updated:' in: $missing" && exit 1)
       - name: Warn on files over 800 lines
         run: |
