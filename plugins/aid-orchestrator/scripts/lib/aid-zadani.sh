@@ -41,7 +41,7 @@ AID_ZADANI_HEADINGS=(
   "5. Pravidla práce"
   "6. Hotovo, když"
 )
-AID_ZADANI_DONE_HEADING="6\\. Hotovo, když"
+AID_ZADANI_DONE_HEADING="6[.] Hotovo, když"   # goes through awk -v: a literal dot in brackets, gawk warns on a backslash
 
 _aid_zadani_err() { echo "zadani: $1" >&2; }
 

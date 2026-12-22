@@ -124,6 +124,9 @@ jobs:
           sudo apt-get install -y jq bats python3-jsonschema
           sudo wget -qO /usr/local/bin/yq https://github.com/mikefarah/yq/releases/latest/download/yq_linux_amd64
           sudo chmod +x /usr/local/bin/yq
+      - name: Browser for the companion's browser cases   # the self-hosted machine has it in ~/.cache
+        working-directory: plugins/aid-orchestrator/lib/ui-fidelity
+        run: npm ci --no-audit --no-fund && npx playwright install chromium --with-deps
       - name: Merge path (T0 + T1) on a hosted runner
         run: |
           chmod +x plugins/aid-orchestrator/scripts/tests/run-all-tests.sh

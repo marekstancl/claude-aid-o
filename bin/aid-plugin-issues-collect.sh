@@ -31,9 +31,10 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-MARK_RE='^> \*\*(HOTOVO|ZAMÍTNUTO|ČÁSTEČNĚ|UŽ ŘEŠENO)'
-WAIT_RE='^> \*\*ČEKÁ NA DŮKAZ'
-ENTRY_RE='^##+ ([0-9]+\. |[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9])'
+# Passed through awk -v, which eats backslashes (gawk turns \* into *): a literal goes in brackets.
+MARK_RE='^> [*][*](HOTOVO|ZAMÍTNUTO|ČÁSTEČNĚ|UŽ ŘEŠENO)'
+WAIT_RE='^> [*][*]ČEKÁ NA DŮKAZ'
+ENTRY_RE='^##+ ([0-9]+[.] |[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9])'
 
 open=0
 waiting=0
