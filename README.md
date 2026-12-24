@@ -122,7 +122,9 @@ every change after that. Both live in `.aid-o/config/`:
 
 ## Changelog
 
-- **v3.19.0** (current) — panel živého náhledu po otázkách bez posouvání; agent si každou variantu sám prohlédne přihlášený
+- **v3.19.2** (current) — opravné vydání: devět chyb z nočních testů (tiše zastavené vydání, souběžné obnovení běhu, dvojí cena práce ve studiu, nástroje studia hned po instalaci)
+- **v3.19.1** — logo ve studiu /aid-ui kreslí nejnovější obrázkový model OpenAI, ceny změřené
+- **v3.19.0** — panel živého náhledu po otázkách bez posouvání; agent si každou variantu sám prohlédne přihlášený
 - **v3.18.1** — živý náhled jako výchozí: /aid-init ho navrhne, kit řekne, kdy chybí, agent ví, kudy jít
 - **v3.18.0** — značky a komentáře přímo v živé aplikaci: klikni nebo označ oblast, napiš poznámku, agent ví, o který prvek jde
 - **v3.17.1** — živý náhled po první ostré zkoušce: přepnutí varianty bez načítání, jedna jasná volba, skrývací panel

@@ -3,6 +3,21 @@
 All notable changes to the AID Orchestrator plugin are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.19.2] — 2026-12-24
+
+Opravné vydání: devět chyb, na které upozornily noční testy. Nic se nemusí nastavovat ani převádět.
+
+### Fixed
+- **Vydání verze se u projektu s dlouhým CHANGELOGem už tiše nezastaví** — `aid-release.sh` dřív skončil chybou bez jediné věty a verze nevznikla; teď přečte i velmi dlouhý soubor.
+- **Dvě souběžná obnovení běhu si nepřekážejí** — kdo přijde druhý, dostane zprávu, že pokračování už převzal někdo jiný; dřív mu AID tvrdil, že je záznam poškozený nebo že úloha nikdy nezačala, a radil pustit kontroly znovu.
+- **Studio `/aid-ui` počítá práci agenta jen jednou** — práce na hranici dvou kol se dřív započítala do obou a cena vyšla vyšší, než byla.
+- **Ověření vzhledu a měření úloh ve studiu fungují hned po instalaci pluginu** — potřebné balíčky si doinstalují samy; dřív spadly, dokud je nedoinstaloval jiný příkaz.
+- **Návrh testů projektu v `/aid-init` jde zavolat i s jedním argumentem** — dřív takové volání odmítl.
+- **Žebřík oprav nevypisuje „Broken pipe“** — hláška se na některých strojích pletla do výstupu, i když se nic nestalo.
+- **Náhledový server si bere vždy volný port** — dřív číslo losoval a start občas narazil na obsazený port.
+- **Zákaznická stránka má česky i zbylé čtyři oblasti kontroly aplikace** — úlohy od začátku do konce, stavy obrazovek, ovládání z klávesnice a obnovu po chybě.
+- **Žádná zbytečná varování s novějším Pythonem a s `gawk`** — týká se kostry webové aplikace a kontroly zadání; výsledek se nemění.
+
 ## [3.19.1] — 2026-12-10
 
 - **Logo ve studiu `/aid-ui` kreslí nejnovější obrázkový model OpenAI `gpt-image-2.6-sunburst`** (PM 10. 12. 2026, volba 2A). Dřív `gpt-image-2.5-sunburst`; 2.5 i starší modely zůstávají v ceníku a jdou zvolit v `gen.json`. Ceny 2.6 v `defaults/prices.yaml` jsou změřené přes bránu eco 10. 12. 2026: 1024×1024 low 0,025 USD, medium 0,034, high 0,041 (vysoká kvalita levnější než 2.5); `flare` medium a high odhadem stejně jako `sunburst`.
