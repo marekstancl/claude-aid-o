@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# aid-tier: t2
+# aid-tier: t1
 # =============================================================================
 # test-instruction-consistency.sh — Verify instruction files match bash reality
 #
