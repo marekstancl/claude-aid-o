@@ -7,7 +7,7 @@ Hotové starší než 90 dní jsou vedle v `backlog-archiv.md`.
 - U každé otevřené položky je dole, co se 26. 12. 2026 ověřilo. Vyřazené mají u sebe důvod a toto datum, ne den opravy.
 - Priorita převedená z původní: high = vysoká, medium = střední, low a „nespěchá“ = nízká.
 - Čísla IMP-720 až IMP-733 dostaly položky, jejichž staré číslo patřilo dvěma věcem nebo žádné nemělo.
-- Starší seznam z června je od 26. 12. 2026 převedený: co platilo, má čísla IMP-734 až IMP-754. Rozpis všech jeho položek je na začátku
+- Starší seznam z června je od 26. 12. 2026 převedený: co platilo, má čísla IMP-734 až IMP-759. Rozpis všech jeho položek je na začátku
   `docs/archive/2026-06-29-BACKLOG.md`; některá čísla tam znamenají jiné věci než tady.
 - Nové číslo dává `aid-fsm.sh alloc imp-id`.
 
@@ -632,12 +632,12 @@ Ověřeno 26. 12. 2026: seznam je dál plný.
 - zapsáno: 2026-08-14, agent
 - stav: čeká
 
-Malá změna přihlášení nebo peněz dnes projde stejně lehce jako překlep.
+Malá změna přihlášení nebo peněz se dnes posuzuje jen podle velikosti.
 
 #### Pro agenty
-Staré označení: IMP-506 v seznamu z června. `commands/aid-do.md` rozhoduje podle počtu souborů a řádků; profil bran ani rizikové cesty nehodnotí. Použít klasifikaci rizika, kterou má plán.
+Staré označení: IMP-506 v seznamu z června. `commands/aid-do.md:43-88` rozhoduje podle počtu souborů a vrstev a zvlášť odkloní zásah do stávající obrazovky; rizikové cesty ani profil bran nehodnotí. Použít klasifikaci rizika, kterou má plán.
 
-Ověřeno 26. 12. 2026: v příkazu o riziku ani profilu bran nic není.
+Ověřeno 26. 12. 2026: obecné posouzení rizika podle cest v příkazu není.
 
 ### IMP-753 Přesně vědět, které soubory okno zapsalo
 - pro: agenti
@@ -664,6 +664,19 @@ Oba kroky mohou nepřímo změnit tentýž soubor, který v plánu není. Pozná
 Staré označení: IMP-518 v seznamu z června. Jde o generované soubory (zámek závislostí, registr, index). Kontrola vln posuzuje jen to, co plán uvádí, rozsah zápisu během práce jen upozorní a návrat kroku to zachytí až na konci. Seznam centrálních souborů majitel dřív odmítl jako zbytečně složitý; nejdřív změřit, jak často se to stává.
 
 Ověřeno 26. 12. 2026: kontrola předem v kódu není.
+
+### IMP-759 Zastavit agenta, který odevzdá neúplnou zprávu
+- pro: agenti
+- priorita: nízká
+- zapsáno: 2026-08-16, agent
+- stav: čeká
+
+Chyba se dnes pozná až po návratu agenta a stojí další kolo.
+
+#### Pro agenty
+Staré označení: zbytek IMP-512 a rozboru háků v seznamu z června. Hák `SubagentStop` v `hooks/hooks.json` není; povinná pole výstupu kontroluje až řídící okno (`commands/aid-run.md:767-774`). Kandidát: odmítnout ukončení agenta, jehož zpráva povinná pole nemá.
+
+Ověřeno 26. 12. 2026: registrované jsou jen `SessionStart`, `PreCompact`, `Stop`, `PreToolUse`, `SubagentStart` a `UserPromptSubmit`.
 
 ## K opravě
 
@@ -2187,10 +2200,10 @@ Ověřeno 26. 12. 2026: datum je beze změny, verze se do běhu nezapisuje.
 - zapsáno: 2026-06-04, agent
 - stav: čeká
 
-Dva z nich běží na prostředí, které GitHub už ukončil.
+Tři místa mají starší verzi než zbytek a nikdo neověřil, jestli ještě fungují.
 
 #### Pro agenty
-Staré označení: oddíl CI follow-ups v seznamu z června. `.github/workflows/ui-fidelity.yml:19,22` používá `actions/checkout@v4` a `actions/setup-node@v4`, `nightly-tests.yml:161` `actions/upload-artifact@v4` (Node 20). Ostatní úlohy už jsou na `@v5`.
+Staré označení: oddíl CI follow-ups v seznamu z června. `.github/workflows/ui-fidelity.yml:19,22` používá `actions/checkout@v4` a `actions/setup-node@v4`, `nightly-tests.yml:161` `actions/upload-artifact@v4`; tyhle verze vznikly pro Node 20, který GitHub ukončil. Ostatní úlohy už jsou na `@v5`.
 
 Ověřeno 26. 12. 2026: verze v souborech přečtené; jestli úloha kvůli tomu na GitHubu opravdu padá, ověřeno není.
 
@@ -2200,7 +2213,7 @@ Ověřeno 26. 12. 2026: verze v souborech přečtené; jestli úloha kvůli tomu
 - zapsáno: 2026-07-02, agent
 - stav: čeká
 
-Běh pak začne znovu pod stejným číslem a původní plán kroků se přepíše.
+Běh pak začne znovu pod stejným číslem, jako by předchozí nebyl.
 
 #### Pro agenty
 Staré označení: zbytek OBS-20260702-01 v seznamu z června. `aid-fsm.sh init` hlídá jen existující stavový soubor nebo jeho archiv (řádky 3593-3650). Když někdo `fsm-state.yaml` smaže ručně, dřívější `fsm_init` v časové ose nikdo nečte. Řádná cesta (`plan-run --restart`) starý běh archivuje. Oprava: init odmítne, když časová osa už začátek běhu má.
@@ -2232,6 +2245,58 @@ Zkouška AID na sobě samém sdílí větve s repozitářem, který zkouší. Od
 Staré označení: IMP-280 (původní význam čísla) v seznamu z června. Zkušební běh v připojené pracovní kopii sdílí `.git` se zdrojem. Kontrola, která by porovnala `git rev-parse --git-common-dir` a běh odmítla nebo chtěla samostatný klon, není. Zkoušet na samostatném klonu.
 
 Ověřeno 26. 12. 2026: porovnání v kódu není; dnešní zkoušky takhle neběží.
+
+### IMP-755 Uložení vlastních záznamů zastaví závěr plánu
+- pro: agenti
+- priorita: střední
+- zapsáno: 2026-07-31, agent
+- stav: čeká
+
+Když se záznamy AID uloží do gitu hned po zmrazení, kontroly se odmítnou spustit, i když se na díle nic nezměnilo.
+
+#### Pro agenty
+Staré označení: hlášení z jiného projektu, tam IMP-474. Týká se projektů, které `.aid-o/work/plan-state/` verzují. `freeze` posun jen v doprovodných cestách uzná a poradí `--accept-ancillary`, kandidát zůstane. `plan-finalize --stage gates` ale dál chce, aby špička větve byla přesně kandidát (`scripts/aid-plan-fsm.sh:3869-3875`), a přijatou špičku (`accepted_head`) nečte. Oprava: uznat ji i tady. Obejití: mezi `freeze` a `gates` nic neukládat.
+
+Ověřeno 26. 12. 2026: přečteno v kódu 3.20.0, živě nezkoušeno.
+
+### IMP-756 Úprava plánu před spuštěním chce ruční úklid
+- pro: agenti
+- priorita: střední
+- zapsáno: 2026-08-27, agent
+- stav: čeká
+
+I když se ještě nic nespustilo, musí se starý záznam odsunout a stránka plánu znovu vytvořit ručně.
+
+#### Pro agenty
+Staré označení: IMP-524 v seznamu z června. `plan-run` po změně plánu skončí `plan_changed_since_seal` a radí `mv` transakce, i když žádný běh nevznikl; zastaralá stránka skončí `plan_page_missing` (`scripts/aid-plan-fsm.sh:10000-10036`). Oprava: transakci bez běhu archivovat samo a zalogovat, stránku vytvořit znovu samo.
+
+Ověřeno 26. 12. 2026: obě odmítnutí v kódu jsou.
+
+### IMP-757 Krok nepozná, že rozbil test celé aplikace
+- pro: agenti
+- priorita: střední
+- zapsáno: 2026-07-11, agent
+- stav: čeká
+
+Změna sdíleného chování se s testy v prohlížeči potká až na konci plánu nebo v noci.
+
+#### Pro agenty
+Staré označení: zbytek OBS-20260711-02 v seznamu z června. Uzávěr spouští testy jmenované v plánu (`plan_tests`), zbytek noční běh. Při kroku nikdo neurčí celou e2e sadu podle dotčených cest: `scripts/aid-step-check.sh:235-245` sleduje jen změněné testovací soubory. Stačí upozornění revizi kroku, spouštět T2 před sloučením standard testů nechce. Souvisí IMP-228 a IMP-283.
+
+Ověřeno 26. 12. 2026: výběr podle cest v kontrole kroku není.
+
+### IMP-758 Jedna drahá sada testů si staví začátek pořád znovu
+- pro: agenti
+- priorita: nízká
+- zapsáno: 2026-08-14, agent
+- stav: čeká
+
+Prodlužuje běh testů, výsledek neovlivňuje.
+
+#### Pro agenty
+Staré označení: zbytek IMP-505 v seznamu z června. `test-aid-plan-release-boundary.bats` připravuje výchozí stav v `setup()` pro každý ze 126 případů; sesterská `test-aid-plan-final-boundary.bats` už používá snímek (`snapshot.bash`). Udělat totéž, předtím změřit.
+
+Ověřeno 26. 12. 2026: snímek v téhle sadě použitý není; dnešní čas změřený není.
 
 ## Hotové
 - IMP-001 2026-12-26 Ukázky postupů pro složitější běhy - neplatí, staré příkazy a dovednosti zrušila přestavba z 3. 3. 2026
