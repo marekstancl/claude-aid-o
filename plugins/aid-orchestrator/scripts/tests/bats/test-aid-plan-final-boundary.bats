@@ -2366,6 +2366,19 @@ _seed_plan_final_evidence() {
   [ "$(plan_state_get "$PLAN_ID" plan_state)" = "CLOSED" ]
 }
 
+@test "an ordinary close: a converted backlog out of shape stops it with the line; a project not converted closes and is told once" {
+  _seed_closable
+  local cfg="$TEST_PROJECT_ROOT/.aid-o/config/project.yaml" had=0
+  mkdir -p "${cfg%/*}"; [ -f "$cfg" ] && { had=1; cp "$cfg" "$BATS_TEST_TMPDIR/project.yaml"; }
+  printf '\nbacklog:\n  format: standard\n' >> "$cfg"
+  printf '# Backlog\n\n## K opravě\n\n## Hotové\n' > "$TEST_PROJECT_ROOT/.aid-o/work/backlog.md"
+  _close; echo "$output"
+  [ "$status" -eq 1 ]; [[ "$output" == *"FAIL  [backlog] .aid-o/work/backlog.md:1: the sections must be there"* ]]; [ ! -f "$(_marker)" ]
+  if [ "$had" -eq 1 ]; then cp "$BATS_TEST_TMPDIR/project.yaml" "$cfg"; else rm "$cfg"; fi
+  _close; echo "$output"
+  [ "$status" -eq 0 ]; [ "$(grep -c 'INFO  \[backlog\]' <<< "$output")" -eq 1 ]; [ -f "$(_marker)" ]
+}
+
 @test "IMP-466: post-merge loss of the runtime projection recovers into PLAN_MERGING and closes" {
   _seed_closable
   local state_dir="$TEST_PROJECT_ROOT/.aid-o/work/plan-state/${PLAN_ID}"

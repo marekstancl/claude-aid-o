@@ -245,6 +245,19 @@ _gates_plan() {
   [[ "$output" == *"kept: $R/.aid-worktrees/generation-P900 — uncommitted work"* ]]
 }
 
+@test "an administrative close is refused over a converted backlog out of shape, and passes once the file is corrected" {
+  local R="$BATS_TEST_TMPDIR/p"; mkdir -p "$R"; _gates_plan "$R"
+  mkdir -p "$R/.aid-o/config"; printf 'backlog:\n  format: standard\n' > "$R/.aid-o/config/project.yaml"
+  printf '# Backlog\n\n## K opravě\n\n## Hotové\n' > "$R/.aid-o/work/backlog.md"
+  local close="cd '$R' && AID_TEST_MODE=1 bash '$FSM' plan-close P900 --project-root '$R' --administrative --reason 'P900 was merged by hand outside plan-finalize'"
+  run bash -c "$close"
+  [ "$status" -eq 1 ]; [[ "$output" == *"FAIL  [backlog]"*"the sections must be there"* ]]
+  [ "$(yq -r .plan_state "$R/.aid-o/work/plan-state/P900/plan-state.yaml")" != CLOSED ]
+  printf '# Backlog\n\n## Chci přidat\n\n## K opravě\n\n## Hotové\n' > "$R/.aid-o/work/backlog.md"
+  run bash -c "$close"
+  echo "$output"; [ "$status" -eq 0 ]
+}
+
 # --- 2.107.1: a hand-merged plan WITH a lifecycle manifest (the P101 shape) -----
 # _lifecycle_manifest <root> — the tracked manifest a real AID plan carries: two
 # required EPICs, no deliveries (the hand merge never bound any).

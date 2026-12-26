@@ -48,7 +48,7 @@ version: 1
 audit_run: p041-2026-06-01
 promoted_by: E-046-1_3-step-5
 totals:
-  enforcements: 710 # recompute: yq '.enforcements | length' defaults/enforcement-registry.yaml
+  enforcements: 711 # recompute: yq '.enforcements | length' defaults/enforcement-registry.yaml
   # ── Plan amendments recorded here because this file is the TRACKED authority ──
   # `.aid-o/plans/`, `docs/plans/` and `docs/design/` are gitignored (verified with
   # `git check-ignore`; `docs/extending-aid.md` is the tracked exception), so an
@@ -2710,8 +2710,8 @@ enforcements:
     surface: llm-facing
     status: active
     verdict: ALIGNED
-    description: "3.20.0: plan-close reads the finished backlog.md and refuses it while a line is out of the common shape (three sections, four fields, a plain title, no number twice or again after archiving). Only a project whose project.yaml says backlog.format: standard is checked; one without the key gets one INFO line and closes. The setting decides, never the file's headings: a damaged file would look like an unconverted one. Settings that cannot be read, an unknown value and a missing file refuse too. An administrative close prints the defects and goes on, as with every other finding of the check."
-    recovery: "Correct the lines the FAIL [backlog] rows name and run plan-close again; --force waives it with the reason recorded."
+    description: "3.20.0: plan-close reads the finished backlog.md and refuses it while a line is out of the common shape (three sections, four fields, a plain title, no number twice or again after archiving). Only a project whose project.yaml says backlog.format: standard is checked; one without the key gets one INFO line and closes. The setting decides, never the file's headings: a damaged file would look like an unconverted one. Settings that cannot be read, an unknown value and a missing file refuse too. An administrative close refuses too: a defect of the file is no missing evidence, and it is corrected by editing the file."
+    recovery: "Correct the lines the FAIL [backlog] rows name and run plan-close again; --force (an ordinary close) waives it with the reason recorded."
     test: "scripts/tests/bats/test-aid-backlog-check.bats"
   - id: files_bullet_silent_drop
     type: 6

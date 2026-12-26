@@ -6951,6 +6951,8 @@ cmd_plan_close() {
                      --close-mode "$close_mode" --exclude-lock "$close_lock"
                      --close-op-id "$op_id")
   ccout="$(bash "${SCRIPT_DIR}/aid-plan-close-check.sh" "${_cc_args[@]}" 2>&1)" || ccrc=$?
+  # a passing check prints nothing below; the one line a project not converted yet is owed is said here
+  if [[ "$ccrc" -eq 0 && "${_PFSM_ADMIN_CLOSE:-0}" -ne 1 ]]; then grep '^INFO  \[backlog\]' <<< "$ccout" >&2 || true; fi
   # P073 Step 8: the close-check is BOOKKEEPING COMPLETENESS — unreachable
   # receipts, missing delivery records. It is the exact check that stranded
   # P082: plan-close is the terminal operation a PM must always be able to
@@ -7019,6 +7021,13 @@ cmd_plan_close() {
       echo "PRECONDITION FAIL: plan-close --administrative refused for ${plan_id}. This flag closes a plan that never produced plan-final evidence; this one HAS some, and a close here could be closing around what it concluded:" >&2
       printf '%s' "$_adm_bad" >&2
       echo "Read that evidence and act on it, or use --force if the data is sound and only a check is stuck." >&2
+      exit 1
+    fi
+
+    # a backlog out of shape is not an absence of evidence, and editing the file corrects it (3.20.0)
+    if grep -q '^FAIL  \[backlog\]' <<< "$ccout"; then
+      _pfsm_close_release
+      echo "PRECONDITION FAIL: plan-close --administrative refused for ${plan_id}: the project's backlog is out of shape — correct the lines the FAIL [backlog] rows above name, then run it again." >&2
       exit 1
     fi
 

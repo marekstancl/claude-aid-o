@@ -81,7 +81,7 @@ def check(text: str, archive: str = "", today: datetime.date | None = None, owne
         if not item["sentence"] and not item["detail"]:
             defects.append((item["n"], f"{item['number']}: no sentence and nothing under Pro agenty, what is to be done is unknown"))
         if item["fields"].get("pro") in owners:
-            if not item["sentence"]:
+            if not item["plain"]:
                 defects.append((item["n"], f"{item['number']}: an item for the owner has no plain sentence"))
             for n, t in [(item["n"], item["title"]), *item["sentence"]]:
                 if m := TECHNICAL.search(t):
@@ -110,7 +110,7 @@ def check(text: str, archive: str = "", today: datetime.date | None = None, owne
             close_item()
             m = re.fullmatch(rf"({NUMBER}) (\S.*)", heading[2].strip())
             item = {"n": n, "number": m[1] if m else "?", "title": m[2] if m else heading[2], "fields": {}, "sentence": [],
-                    "agents": False, "detail": False}
+                    "plain": False, "agents": False, "detail": False}
             if section in (ADD, FIX):
                 counts[section] += 1
             else:
@@ -155,6 +155,7 @@ def check(text: str, archive: str = "", today: datetime.date | None = None, owne
             if re.match(rf"- ({'|'.join(FIELDS)}):", r):
                 defects.append((n, f"{item['number']}: a field after the sentence, it belongs right under the title"))
             item["sentence"].append((n, r))
+            item["plain"] = item["plain"] or not (fence or mark)    # a code block is no sentence for the owner
     close_item()
     if not re.match(r"# +\S", text):
         defects.append((1, "the first line must be the heading # Backlog"))

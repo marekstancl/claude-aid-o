@@ -14,7 +14,7 @@ setup() {
 
 # the two lists: a name the scripts write under .aid-o/work is one or the other
 RUNTIME="evidence plan-final quick timeline.jsonl interim- audit-log.jsonl lifecycle-migration.log active.md active-runs.json active-run-pointer.json auto-mode-state.yaml codex-probe.json test-durations.jsonl release-force- companion superseded-runs locks runs test-audits worktree-env roadmap-pages process-maps"
-VERSIONED="backlog.md aid-plugin-issues.md plan-state brainstorm backlog"
+VERSIONED="backlog.md backlog-archiv.md aid-plugin-issues.md plan-state brainstorm backlog"
 
 @test "gitignore: AID's runtime files are ignored, the plans' records are not" {
   local p
@@ -24,7 +24,7 @@ VERSIONED="backlog.md aid-plugin-issues.md plan-state brainstorm backlog"
     git -C "$R" check-ignore -q ".aid-o/work/$p" || { echo "not ignored: .aid-o/work/$p"; return 1; }
   done
   git -C "$R" check-ignore -q .aid-o/config/x.lock; git -C "$R" check-ignore -q .aid-o/.lock; git -C "$R" check-ignore -q .aid-o/work/a/b.tmp
-  for p in backlog.md aid-plugin-issues.md plan-state/P900/plan-state.yaml brainstorm/P900/vision.md; do
+  for p in backlog.md backlog-archiv.md aid-plugin-issues.md plan-state/P900/plan-state.yaml brainstorm/P900/vision.md; do
     ! git -C "$R" check-ignore -q ".aid-o/work/$p" || { echo "ignored but a record: .aid-o/work/$p"; return 1; }
   done
 }

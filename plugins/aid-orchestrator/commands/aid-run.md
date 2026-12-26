@@ -1077,8 +1077,8 @@ work off the remote — it is pushed with the release that tags it) and not in a
 **The backlog before `plan-close`.** Write what the close left (`FOLLOW-UPS`, deferred findings) and move the
 items this plan delivered under `## Hotové`; only then run `plan-close`. In a project with
 `backlog.format: standard` it reads the finished file and refuses it while a line is out of shape
-(`FAIL [backlog] <file>:<line>: …`): correct those lines and run it again. A project not converted yet gets one
-INFO line and closes.
+(`FAIL [backlog] <file>:<line>: …`): correct those lines and run it again. A project not converted yet marks
+them done in the shape its file has, gets one INFO line and closes.
 
 **The close cleans up.** `plan-close` removes the plan's own worktree, the step
 trees and `step/*` branches its merge contains, and its `brainstorm-`/`generation-`

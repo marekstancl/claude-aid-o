@@ -230,10 +230,13 @@ check6_carried_obligations() {
 check7_backlog_shape() {
   local cfg=".aid-o/config/project.yaml" file=".aid-o/work/backlog.md" format="" owner="" out rc=0 line
   if [[ -f "$cfg" ]]; then
-    if ! format="$(yq -r '.backlog.format // ""' "$cfg" 2>/dev/null)" || ! owner="$(yq -r '.backlog.owner // ""' "$cfg" 2>/dev/null)"; then
+    # no `// ""`: it would turn `format: false` into "not converted"; a missing key reads as null
+    if ! format="$(yq -r '.backlog.format' "$cfg" 2>/dev/null)" || ! owner="$(yq -r '.backlog.owner' "$cfg" 2>/dev/null)"; then
       _fail "backlog" "cannot read backlog.format / backlog.owner from ${cfg} — correct the file, then close again"
       return 0
     fi
+    [[ "$format" != null ]] || format=""
+    [[ "$owner" != null ]] || owner=""
   fi
   case "$format" in
     standard) ;;

@@ -85,9 +85,9 @@ Technical detail, files, estimate, links. Any length.
   without code, paths, commits or numbers of plans and tasks.
 - **A plan takes an item:** `stav` stays `čeká`; write the plan's number under its
   `#### Pro agenty`.
-- **A delivered item** moves under `## Hotové` in the commit that delivers it, or at
-  the plan's close, as one line `- IMP-731 YYYY-MM-DD sentence`; its detail stays in
-  git. Lines older than 90 days move to `.aid-o/work/backlog-archiv.md`.
+- **A delivered item** moves under `## Hotové` in the commit that delivers it — an item
+  a plan was building at that plan's close, before `plan-close` — as one line
+  `- IMP-731 YYYY-MM-DD sentence`; its detail stays in git. Lines older than 90 days move to `.aid-o/work/backlog-archiv.md`.
 - **After every change:** `python3 {plugin_path}/scripts/aid-backlog-check.py --owner "<backlog.owner>" .aid-o/work/backlog.md`
   (without `--owner` when the key is not set). `plan-close` runs the same check and
   refuses a file with a defect, naming its lines.

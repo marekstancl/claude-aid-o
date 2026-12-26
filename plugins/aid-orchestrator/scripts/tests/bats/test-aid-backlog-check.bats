@@ -100,6 +100,7 @@ for old, new, expect in [
     ("namočte cizrnu", "z app.py", "app.py"),
     ("Aplikace den předem", "Podle U123 aplikace", "U123"),
     ("Aplikace den předem řekne, co připravit.\n", "", "no plain sentence"),
+    ("Aplikace den předem řekne, co připravit.\n", "~~~\nx = 1\n~~~\n", "no plain sentence"),
     ("#### Pro agenty", "#### Technical", "only subheading"),
     ("Aplikace den předem", "Aplikace den předem\n- stav: hotovo", "a field after the sentence"),
     ("## sample\n```\n### 8 not an item either\n", "", "nothing under Pro agenty"),
@@ -174,4 +175,6 @@ PY
   [ "$status" -eq 1 ]; [[ "$output" == *"FAIL  [backlog] cannot read"* ]]
   printf 'backlog:\n  format: Standard\n' > "$CFG"; _close
   [ "$status" -eq 1 ]; [[ "$output" == *"unknown backlog.format"* ]]
+  printf 'backlog:\n  format: false\n' > "$CFG"; _close
+  [ "$status" -eq 1 ]; [[ "$output" == *"unknown backlog.format 'false'"* ]]
 }
