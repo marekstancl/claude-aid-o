@@ -3,6 +3,22 @@
 All notable changes to the AID Orchestrator plugin are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.20.0] — 2026-12-26
+
+Backlog má ve všech projektech jeden tvar a AID ho při uzávěru plánu hlídá. Dosavadní projekty nemusí nic měnit: dokud svůj soubor nepřevedou, platí v něm dosavadní tvar.
+
+### Added
+- **Kontrola tvaru backlogu** — `scripts/aid-backlog-check.py` vypíše řádky, které nemají společný tvar (tři oddíly, čtyři údaje, lidský název, číslo jen jednou, i proti archivu); `plan-close` ji pustí nad hotovým souborem a s vadou plán neuzavře.
+- **Nastavení `backlog.format: standard` v `project.yaml`** — říká, že je projekt převedený; nový projekt ho dostane z `/aid-init`, nepřevedenému uzávěr napíše jednu větu a projde. Nepovinné `backlog.owner` je jméno majitele, které smí stát v údaji `pro`.
+
+### Changed
+- **Nový projekt má backlog s oddíly Chci přidat, K opravě a Hotové** — dřív tabulky Bugs, Features a Tech Debt; existující soubor `/aid-init` nepřepisuje.
+- **Agenti zapisují nálezy jako položky ve společném tvaru** — tvar, pravidla a postup převodu starého souboru jsou na jednom místě ve `skills/memory.md`; nález z běhu je `pro: agenti`, dodaná položka se přesune pod Hotové.
+
+### Fixed
+- **Číslo z archivu backlogu se nevydá podruhé** — `aid-fsm.sh alloc imp-id` počítá i s `backlog-archiv.md`.
+- **Přesun hotové položky do archivu projde commitem kroku** — hook dřív `backlog-archiv.md` odmítl jako soubor mimo rozsah.
+
 ## [3.19.2] — 2026-12-24
 
 Opravné vydání: devět chyb, na které upozornily noční testy. Nic se nemusí nastavovat ani převádět.
