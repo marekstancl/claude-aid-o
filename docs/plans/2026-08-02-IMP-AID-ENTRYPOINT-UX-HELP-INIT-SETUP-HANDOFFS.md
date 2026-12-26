@@ -1255,7 +1255,7 @@ worktree.
 > aid-orchestrator's own project config.
 >
 > **STILL OPEN after P076 (each registered as an IMP backlog entry by the plan —
-> numbers allocated 2026-08-09 in `docs/plans/2026-06-29-BACKLOG.md`):**
+> numbers allocated 2026-08-09 in `docs/archive/2026-06-29-BACKLOG.md`):**
 > - **IMP-484** — fire-and-return ASYNC gates (the runner returning before job
 >   completion); P076 ships the supervised-synchronous variant only;
 > - **IMP-485** — services↔resource-map integration (`service-resources.jsonl`

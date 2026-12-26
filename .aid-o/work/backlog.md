@@ -7,7 +7,8 @@ Hotové starší než 90 dní jsou vedle v `backlog-archiv.md`.
 - U každé otevřené položky je dole, co se 26. 12. 2026 ověřilo. Vyřazené mají u sebe důvod a toto datum, ne den opravy.
 - Priorita převedená z původní: high = vysoká, medium = střední, low a „nespěchá“ = nízká.
 - Čísla IMP-720 až IMP-733 dostaly položky, jejichž staré číslo patřilo dvěma věcem nebo žádné nemělo.
-- Starší seznam `docs/plans/2026-06-29-BACKLOG.md` převedený není a některá čísla používá pro jiné věci.
+- Starší seznam z června je od 26. 12. 2026 převedený: co platilo, má čísla IMP-734 až IMP-754. Rozpis všech jeho položek je na začátku
+  `docs/archive/2026-06-29-BACKLOG.md`; některá čísla tam znamenají jiné věci než tady.
 - Nové číslo dává `aid-fsm.sh alloc imp-id`.
 
 ## Chci přidat
@@ -64,6 +65,8 @@ Na začátku plánu si najde dřívější rozhodnutí a na konci uloží nová.
 
 #### Pro agenty
 **AID čte a zapisuje sdílenou paměť agentů** (PM 30. 11. 2026, ekosystém B-291; mimo AID platí od 29. 11. v „Vývoj mimo AID"). `/aid-plan` (brainstorm i plán) na začátku 1-3× `vulcan-find` k projektu a tématu (dřívější rozhodnutí PM, preference, pasti) a nález ověří ve zdroji; uzávěr plánu zapíše rozhodnutí PM s důvodem a poučení, která nejsou v plánu, CHANGELOGu ani gitu (`vulcan-store`, zastaralé `vulcan-replace`, `metadata.project` + `source`), průběh práce ne. Ověřit, zda instrukce a nástroje paměti dostávají i podagenti (implementer, reviewer) a jak se AID dostane k paměti mimo eco-dev (služba jen na `<adresa>`, jinak přes veřejnou bránu). Pravidla: `/ecosystem/specs/agent-memory-standard` § 6. Priorita střední.
+
+Patří sem i P041 MEM-AUDIT ze seznamu z června (jestli agenti paměť opravdu čtou).
 
 Ověřeno 26. 12. 2026: příkazy AID paměť nevolají.
 
@@ -502,6 +505,8 @@ Zbytek dřívějšího plánu rozvoje.
 #### Pro agenty
 **Přestavba Brainu a sebezlepšování AID (roadmap D1/D2).** Vynecháno z P098; zdroj `docs/plans/AID-cleanup-roadmap.md` oddíl D.
 
+Patří sem i P041 REFLECT-WIRE ze seznamu z června (reflexe po dokončení plánu).
+
 Ověřeno 26. 12. 2026: nepostaveno; část o paměti převzalo IMP-716.
 
 ### IMP-644 Označit v plánu kroky, které smí udělat jen člověk
@@ -594,6 +599,71 @@ Ověřeno 26. 12. 2026: `aid-fsm.sh` ani `aid-plan-fsm.sh` verzi nezapisují.
 **Škrty v promptech revizorů — až nad daty inventury.** P107 (30. 9. 2026): `aid-prompt-inventory.sh` a zpráva `docs/plans/prompt-inventory-2026-10.md` říkají za každou roli, kolik řádků má který oddíl promptu a kolik nálezů ho cituje; oddíly, které nikdo necituje (Rules, Severity, Output, Your role, Standards, „confirmation round“ u všech rolí), jsou kandidáti. Rozhodnout s PM po prvních plánech na 2.112.0, kde je i `critic-response.md`; nic se neškrtá bez čísel. ČEKÁ NA DŮKAZ.
 
 Ověřeno 26. 12. 2026: čeká na měření.
+
+### IMP-750 Červené kontroly na GitHubu někdo zahlásí
+- pro: agenti
+- priorita: střední
+- zapsáno: 2026-08-05, agent
+- stav: čeká
+
+Hlavní větev už byla červená několik dní a nikdo si toho nevšiml.
+
+#### Pro agenty
+Staré označení: IMP-470 (původní význam čísla) v seznamu z června. Nic v pluginu nečte výsledky běhů na GitHubu (`gh run list`). Kandidát: řádek v nočním přehledu nebo před vydáním s délkou červené řady a prvním padlým commitem. Souvisí IMP-719 (jedna konkrétní červená úloha).
+
+Ověřeno 26. 12. 2026: čtenář výsledků v repu není.
+
+### IMP-751 Přejmenovat brány podle dnešních pravidel
+- pro: agenti
+- priorita: nízká
+- zapsáno: 2026-08-11, agent
+- stav: čeká
+
+Stará jména říkají něco jiného, než brány dělají.
+
+#### Pro agenty
+Staré označení: IMP-501 v seznamu z června. Seznam dočasně povolených jmen je v `defaults/gate-name-allowlist.txt` i s návrhy náhrad; ~575 výskytů, chce přechodné období se starým i novým jménem. Kontrola jmen zatím jen radí.
+
+Ověřeno 26. 12. 2026: seznam je dál plný.
+
+### IMP-752 Rychlý režim pozná i riziko, nejen velikost úkolu
+- pro: agenti
+- priorita: střední
+- zapsáno: 2026-08-14, agent
+- stav: čeká
+
+Malá změna přihlášení nebo peněz dnes projde stejně lehce jako překlep.
+
+#### Pro agenty
+Staré označení: IMP-506 v seznamu z června. `commands/aid-do.md` rozhoduje podle počtu souborů a řádků; profil bran ani rizikové cesty nehodnotí. Použít klasifikaci rizika, kterou má plán.
+
+Ověřeno 26. 12. 2026: v příkazu o riziku ani profilu bran nic není.
+
+### IMP-753 Přesně vědět, které soubory okno zapsalo
+- pro: agenti
+- priorita: nízká
+- zapsáno: 2026-08-28, agent
+- stav: čeká
+
+Dnes se to odhaduje z přepisu rozhovoru.
+
+#### Pro agenty
+Staré označení: IMP-529 v seznamu z června. `lib/aid-artifact-obligation.sh:265-322` čte cesty z přepisu; zápis přes příkazovou řádku nebo podagenta může minout. Spolehlivý zdroj by byl hák po zápisu (`PostToolUse`), ten AID nemá.
+
+Ověřeno 26. 12. 2026: odhad z přepisu trvá, hák deklarovaný není.
+
+### IMP-754 Odhalit předem společný soubor dvou souběžných kroků
+- pro: agenti
+- priorita: nízká
+- zapsáno: 2026-08-25, agent
+- stav: odloženo: až budou čísla ze souběžných běhů
+
+Oba kroky mohou nepřímo změnit tentýž soubor, který v plánu není. Pozná se to až po hodině práce.
+
+#### Pro agenty
+Staré označení: IMP-518 v seznamu z června. Jde o generované soubory (zámek závislostí, registr, index). Kontrola vln posuzuje jen to, co plán uvádí, rozsah zápisu během práce jen upozorní a návrat kroku to zachytí až na konci. Seznam centrálních souborů majitel dřív odmítl jako zbytečně složitý; nejdřív změřit, jak často se to stává.
+
+Ověřeno 26. 12. 2026: kontrola předem v kódu není.
 
 ## K opravě
 
@@ -928,6 +998,8 @@ Výslovná hláška už stačí, prázdná odpověď se dál bere jako jiná chy
 #### Pro agenty
 `aid-review-round.sh dispatch --provider codex` zapíše Codex nad limitem účtu jako `no_file` místo `rate_limited`, takže `collect` roli počítá jako `missing` a kolo je neplatné (P095 CP1, 19. 9. 2026, dvakrát); zástupce CC (P095 Step 3) to řeší jen když se důvod pozná — stderr „Reading additional input from stdin…" bez odpovědi = limit, ne chybějící soubor. | 2026-09-19 | P095 CP1 | open
   > **HOTOVO P095 Step 3 (2026-09-20):** `aid_codex_probe` se ptá PŘED dispatchem a vyčerpaný limit pozná krátkým `codex exec` (ověřeno živě 20. 9. — vrátilo `rate_limited`), takže se na `no_file` z běhu už nečeká; role dostane `fallback: claude` a odpoví zástup. Zbytek původního bodu (limit, který nastane AŽ během běhu a jehož stderr nesedí na vzor `usage limit|rate.?limit|429`, se pořád zapíše jako `no_file` a kolo je neplatné) je zúžený zbytek, ne původní vada — kdyby se objevil, je to řádek navíc v tom grepu.
+
+Patří sem i část staré IMP-527 ze seznamu z června: hláška „at capacity“ se nepozná (vzor je `usage limit|rate.?limit|429`).
 
 Ověřeno 26. 12. 2026: `aid-review-round.sh:848-863`.
 
@@ -1700,6 +1772,8 @@ Délku a pořadí povinných pravidel nehlídá nic.
 - Oblast: all-skills · druh: enhancement · původní priorita: high · zdroj: brainstorm-audit-2026-02-27 + auditor (E-063-1_1 audit-report.yaml Low finding #12: pipeline.md 1861 / plan-writing.md 1076 / project-scanner.md 1100 / auditor.md 1064 lines, all >800 — corroborating instance of this same systemic finding)
 **Establish and enforce skill file structural rules to prevent context overload.** AID skill files have grown organically without structural discipline, causing lost-in-the-middle and primacy/recency failures. Define and enforce these rules across all skill/command files: (1) MUST Rules at beginning of file (right after TL;DR), never at end; (2) command files must have Critical Rules block before any step; (3) every step in a command must have progress output instruction and self-check checklist; (4) niche/conditional content extracted to sub-skills loaded on-demand; (5) single skill file should not exceed 800 lines; (6) no step should reference rules that are only defined in a different file without inline reinforcement; **(7) sub-skill references MUST be directive, not informational — use "ACTION REQUIRED: READ `skills/file.md`" with explicit conditions, never passive "Full protocol: file" labels (AI treats passive references as context, not instructions); (8) command files that depend on sub-skills MUST include an explicit "Load sub-skills" step with keyword/condition checks and a self-check verifying the files were actually loaded.** Proven in v1.1.0: passive "Full protocol:" references in brainstorming.md were silently ignored; switching to "ACTION REQUIRED: READ" + command-level load step fixed the issue. Apply via comprehensive refactoring EPIC across all 21 skills and 13 commands. Sources: brainstorm-audit-2026-02-27, Fixes #1-#5 applied to aid-brainstorm.md as proof-of-concept, sub-skill loading fix 2026-02-27.
 
+Patří sem i P041 SKILL-RETROFIT ze seznamu z června: 11 souborů je pořád ve výjimkách (`GRANDFATHERED` v `scripts/tests/test-skill-lint.sh`).
+
 Ověřeno 26. 12. 2026: `aid-lint-skill.sh` hlídá část, `pipeline.md` má přes 1600 řádků.
 
 ### IMP-627 Stav brány se rozhoduje na dvou místech
@@ -1725,6 +1799,8 @@ Když je výsledek červený kvůli prostředí, musí se starý soubor smazat r
 
 #### Pro agenty
 **Opakovaný `plan-finalize --stage gates` nepustí brány znovu.** Když `gates_report.json` kandidáta existuje, jen ho znovu přečte („gates were NOT re-run") — červený výsledek z prostředí se tak nedá přepsat novým během bez ručního mazání. Oprava: po `freeze` stejného kandidáta nabídnout čistý běh, ne jen znovupřečtení.
+
+Zbytek staré IMP-490 ze seznamu z června: výjimka pro jednu bránu (`aid-gate-waiver.sh`) se použije jen při běhu, na už zapsaný červený výsledek se kvůli tomuhle neuplatní.
 
 Ověřeno 26. 12. 2026: `aid-plan-fsm.sh:4134` výsledek jen znovu přečte.
 
@@ -1948,6 +2024,214 @@ Hlavně chybí vyzkoušení na skutečné aplikaci.
 Zbytky 3.17.0 živého náhledu (`docs/plans/2026-11-08-3170-zivy-nahled.md` §Po revizi): doba života proxy (`lifetime.js`), zastavení po `answers`, Tailwind v4 `@source` v kopii, `stop-server.sh --stale` o proxy; NEOVĚŘENO naživo na skutečné aplikaci (HMR přes proxy, přihlášení přes dev API) - ověřit při příštím návrhu obrazovky ve jiný projekt (potřebuje `ui.live` v jeho project.yaml). (8. 11. 2026)
 
 Ověřeno 26. 12. 2026: NEOVĚŘENO na skutečné aplikaci; `lifetime.js` řeší jen companion.
+
+### IMP-734 Kontrola vzhledu nepozná vlastní výsledek
+- pro: agenti
+- priorita: vysoká
+- zapsáno: 2026-07-30, agent
+- stav: čeká
+
+Nástroj zapíše „prošlo“ jinam, než kde to AID čte. Krok s úpravou obrazovky proto nejde uzavřít skutečným měřením, jen výjimkou.
+
+#### Pro agenty
+Staré označení: hlášení z jiného projektu, tam IMP-470. `lib/ui-fidelity/ui-compare.mjs` (`writeVerdict`) zapisuje do `verdict.json` pole `verdict` na nejvyšší úrovni, `scripts/aid-fsm.sh:4939` čte `.ui_fidelity.result // "unverifiable"`. I úspěšné porovnání proto skončí `frontend_visual_fidelity_block`. Sady `test-fsm-ui-fidelity.sh` a `test-ui-fidelity-e2e.sh` si soubor píšou ručně ve tvaru, který brána čeká, takže rozpor nevidí. Oprava: jeden tvar na obou stranách a test, který bráně předá výstup skutečného `ui-compare.mjs`.
+
+Ověřeno 26. 12. 2026: zapisovač i čtenář ve verzi 3.20.0 se dál rozcházejí.
+
+### IMP-735 Krok může běžet souběžně s tím, na čem závisí
+- pro: agenti
+- priorita: vysoká
+- zapsáno: 2026-08-26, agent
+- stav: čeká
+
+Kontrola plánu takové pořadí pustí a druhý krok pak staví na něčem, co ještě není.
+
+#### Pro agenty
+Staré označení: IMP-520 v seznamu z června. `aid-plan-parallel-check.sh` porovnává ve vlně soubory a rozhraní, ne `Depends on`. Oprava: odmítnout vlnu, v níž je krok i jeho (i nepřímá) závislost.
+
+Ověřeno 26. 12. 2026: zkušební plán, kde krok 2 závisí na kroku 1 a oba jsou v téže skupině, prošel `aid-plan-parallel-check.sh` i `aid-generation-readiness.sh` (PASS).
+
+### IMP-736 Zaseknutá brána neskončí ani po vypršení času
+- pro: agenti
+- priorita: střední
+- zapsáno: 2026-08-09, agent
+- stav: čeká
+
+Program, který neposlechne první výzvu k ukončení, drží běh dál.
+
+#### Pro agenty
+Staré označení: IMP-486 v seznamu z června. `scripts/aid-run-gates.sh:218` volá `timeout "$timeout_s"` bez `-k`. Doplnit tvrdé ukončení po krátké lhůtě, jak už to má sloučení kroku (`-k 10`), a test s programem, který SIGTERM ignoruje.
+
+Ověřeno 26. 12. 2026: řádek 218 je beze změny.
+
+### IMP-737 Původ práce jde zapsat jako ověřený bez ověření
+- pro: agenti
+- priorita: nízká
+- zapsáno: 2026-07-12, agent
+- stav: čeká
+
+Pomocný příkaz přijme tvrzení „prokázáno“ i bez důkazu.
+
+#### Pro agenty
+Staré označení: IMP-268 v seznamu z června. `scripts/lib/aid-plan-manifest.sh` jde spustit samostatně; `update` a `add-epic` (osmý parametr `lineage`) přijmou `proven` od kohokoli. Buď příkazovou podobu zrušit, nebo `proven` odmítat mimo ověřující funkci.
+
+Ověřeno 26. 12. 2026: řádky 1653-1654 oba podpříkazy dál volají.
+
+### IMP-738 Brána, která nemůže selhat, se počítá jako splněná
+- pro: agenti
+- priorita: střední
+- zapsáno: 2026-07-27, agent
+- stav: čeká
+
+Příkaz, který vždy uspěje, vypadá v přehledu stejně jako skutečná kontrola.
+
+#### Pro agenty
+Staré označení: IMP-281 v seznamu z června. Runner pozná jen uzavřený seznam hlášek typu „0 souborů zkontrolováno“ (`vacuous_pass`). Brána s příkazem `true` nebo `:` projde a kontrola nastavení ji nehlásí. Původní případ byla brána dokumentace nahrazená za `true`. Oprava: upozornění při kontrole nastavení bran.
+
+Ověřeno 26. 12. 2026: `aid-run-gates.sh:232-239` a `aid-gate-name-lint.sh` takový příkaz nehledají.
+
+### IMP-739 Souhrn běhu může tiše vynechat revize kroků
+- pro: agenti
+- priorita: nízká
+- zapsáno: 2026-07-13, agent
+- stav: čeká
+
+Na počítači se zjednodušeným vyhledávacím nástrojem by se kroky přeskočily bez hlášky.
+
+#### Pro agenty
+Staré označení: zbytek IMP-274 v seznamu z června. `scripts/aid-fsm.sh:2022` bere číslo kroku přes `grep -oP … || true`; bez podpory PCRE je prázdné a krok se přeskočí. Poslední produkční místo s `grep -P`. Nahradit výrazem v bashi.
+
+Ověřeno 26. 12. 2026: řádek 2022 je beze změny, jiné produkční místo není.
+
+### IMP-740 Falešné hlášení souboru mimo rozsah kroku
+- pro: agenti
+- priorita: nízká
+- zapsáno: 2026-07-11, agent
+- stav: čeká
+
+Cesta zapsaná vzorem se v jedné kontrole porovnává doslova.
+
+#### Pro agenty
+Staré označení: OBS-20260711-03 v seznamu z června. Událost `commit_scope_violation` (`scripts/aid-fsm.sh:5259-5296`) porovnává povolené cesty doslova nebo předponou, kdežto brána rozsahu používá společné porovnání vzorů (`_aid_ancillary_glob_match`). Použít totéž. Událost jen upozorňuje, nic neblokuje.
+
+Ověřeno 26. 12. 2026: porovnání se dál liší.
+
+### IMP-741 Vydání může přepsat popis minulé verze
+- pro: agenti
+- priorita: střední
+- zapsáno: 2026-07-11, agent
+- stav: čeká
+
+Předem napsané novinky pod „zatím nevydáno“ se nepřevedou a v úvodním souboru zůstane u nového čísla starý text.
+
+#### Pro agenty
+Staré označení: zbytek OBS-20260711-05 v seznamu z června. `scripts/aid-release.sh` nezná oddíl `[Unreleased]` a v README u řádku `(current)` vymění jen číslo verze, popis minulého vydání zůstane. Už vydané oddíly jsou chráněné (kontrola značky). Oprava: oddíl převzít, u README řádek přidat, nebo vydání zastavit s návodem.
+
+Ověřeno 26. 12. 2026: slovo `Unreleased` ve skriptu není.
+
+### IMP-742 Dokončené plány zůstávají mezi živými
+- pro: agenti
+- priorita: nízká
+- zapsáno: 2026-08-11, agent
+- stav: čeká
+
+Uzávěr je nepřesune do archivu, složka plánů pak klame.
+
+#### Pro agenty
+Staré označení: IMP-496 v seznamu z června. Žádný příkaz nepřesouvá plán do `.aid-o/plans/archive/`; `aid-fsm.sh:7076` a `lib/aid-lifecycle.sh:1484` tam jen čtou. V tomto repozitáři je 12 plánů mimo archiv a 56 v něm, přesouvaly se ručně. Přesun patří do uzávěru plánu.
+
+Ověřeno 26. 12. 2026: zápis do archivu v kódu není.
+
+### IMP-743 Testy, jejichž kontrola nemůže selhat
+- pro: agenti
+- priorita: vysoká
+- zapsáno: 2026-08-12, agent
+- stav: čeká
+
+Část testů projde, i když hlídaná věc neplatí.
+
+#### Pro agenty
+Staré označení: IMP-504 v seznamu z června. V sadách bats řádek `! příkaz`, po kterém v testu následuje další příkaz, test nikdy neshodí (bash u negace nekončí na chybě). Nahradit `run` + kontrolou kódu nebo přidat `|| false`; pak kontrola, která nový výskyt odmítne. Negace na posledním řádku testu je v pořádku.
+
+Ověřeno 26. 12. 2026: hrubé strojové počítání našlo 103 takových míst ve 45 sadách, kontrola v repu není; u jednotlivých míst nutno ověřit ručně.
+
+### IMP-744 Přehled testů hlásí dvojí běh, který se nekoná
+- pro: agenti
+- priorita: nízká
+- zapsáno: 2026-08-14, agent
+- stav: čeká
+
+Zbytky zrušeného auditu testů nezná patra a nikdo je nepoužívá.
+
+#### Pro agenty
+Staré označení: IMP-492 a IMP-507 v seznamu z června. `scripts/aid-test-inventory.sh` nezná `--tier` a mimo testy ho nic nevolá; `.aid-o/config/test-catalog.yaml` má trvale `status: proposed`; registr vynucení nese záznamy o smazaných skriptech `aid-test-audit-*`. Rozhodnout, co z rodiny `aid-test-catalog-*` a `aid-test-adapter-*` smazat, a zbytek naučit patra.
+
+Ověřeno 26. 12. 2026: skript patra dál nezná, volající v produkčním kódu není.
+
+### IMP-745 Výjimka pro běhy ze starší verze už nic nedělá
+- pro: agenti
+- priorita: nízká
+- zapsáno: 2026-07-08, agent
+- stav: čeká
+
+Datum, od kterého platí, zůstalo na květnu; po aktualizaci uprostřed běhu proto platí nová pravidla i na starou práci.
+
+#### Pro agenty
+Staré označení: OBS-20260708-02 v seznamu z června. `scripts/aid-fsm.sh` má `DEPLOY_DATE` 2026-05-08 a `fsm_check_grandfather` (řádek 1252, použití 2315, 4955, 5031) tak neplatí pro žádný dnešní běh. Buď výjimku smazat, nebo ji vázat na verzi, se kterou běh začal (nejdřív IMP-674).
+
+Ověřeno 26. 12. 2026: datum je beze změny, verze se do běhu nezapisuje.
+
+### IMP-746 Kontroly na GitHubu používají zastaralé kroky
+- pro: agenti
+- priorita: nízká
+- zapsáno: 2026-06-04, agent
+- stav: čeká
+
+Dva z nich běží na prostředí, které GitHub už ukončil.
+
+#### Pro agenty
+Staré označení: oddíl CI follow-ups v seznamu z června. `.github/workflows/ui-fidelity.yml:19,22` používá `actions/checkout@v4` a `actions/setup-node@v4`, `nightly-tests.yml:161` `actions/upload-artifact@v4` (Node 20). Ostatní úlohy už jsou na `@v5`.
+
+Ověřeno 26. 12. 2026: verze v souborech přečtené; jestli úloha kvůli tomu na GitHubu opravdu padá, ověřeno není.
+
+### IMP-747 Ručně smazaný stav běhu nezanechá stopu
+- pro: agenti
+- priorita: nízká
+- zapsáno: 2026-07-02, agent
+- stav: čeká
+
+Běh pak začne znovu pod stejným číslem a původní plán kroků se přepíše.
+
+#### Pro agenty
+Staré označení: zbytek OBS-20260702-01 v seznamu z června. `aid-fsm.sh init` hlídá jen existující stavový soubor nebo jeho archiv (řádky 3593-3650). Když někdo `fsm-state.yaml` smaže ručně, dřívější `fsm_init` v časové ose nikdo nečte. Řádná cesta (`plan-run --restart`) starý běh archivuje. Oprava: init odmítne, když časová osa už začátek běhu má.
+
+Ověřeno 26. 12. 2026: kontrola časové osy v `init` není.
+
+### IMP-748 Část nastavení bran nikdo nečte
+- pro: agenti
+- priorita: nízká
+- zapsáno: 2026-06-04, agent
+- stav: čeká
+
+Blok o tom, co se přijme samo a co chce revizi, nemá žádný účinek.
+
+#### Pro agenty
+Staré označení: oddíl P041, `config` non-role v seznamu z června. Blok `content_quality` v `defaults/execution.yaml:336-344` (`auto_accept_when`, `review_required_when`, `review_agent`, `max_review_fix_cycles`) nemá v kódu ani v dovednostech čtenáře a jmenuje roli `config`, která neexistuje. Smazat ze šablony; poznámka v `test-gates-hygiene.sh:66` ho mylně označuje za živý.
+
+Ověřeno 26. 12. 2026: hledání celého pluginu vrátilo jen šablonu a tu poznámku.
+
+### IMP-749 Zkušební běh může posunout skutečnou hlavní větev
+- pro: agenti
+- priorita: nízká
+- zapsáno: 2026-07-27, agent
+- stav: čeká
+
+Zkouška AID na sobě samém sdílí větve s repozitářem, který zkouší. Od července se to neopakovalo.
+
+#### Pro agenty
+Staré označení: IMP-280 (původní význam čísla) v seznamu z června. Zkušební běh v připojené pracovní kopii sdílí `.git` se zdrojem. Kontrola, která by porovnala `git rev-parse --git-common-dir` a běh odmítla nebo chtěla samostatný klon, není. Zkoušet na samostatném klonu.
+
+Ověřeno 26. 12. 2026: porovnání v kódu není; dnešní zkoušky takhle neběží.
 
 ## Hotové
 - IMP-001 2026-12-26 Ukázky postupů pro složitější běhy - neplatí, staré příkazy a dovednosti zrušila přestavba z 3. 3. 2026

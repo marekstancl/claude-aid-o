@@ -15,7 +15,7 @@ nechat jen pozorovat / porovnávat obě verze / odložit / navrhnout ke smazán�
 1. `.aid-o/plans/P062-*.md` — sekci `## Re-grounding 2026-08-14` čti PRVNÍ,
    přebíjí zbytek dokumentu. Plán je z 12. 7. a od té doby přibylo přes třicet
    vydání; re-ground je poctivý soupis toho, co v něm už neplatí.
-2. `docs/plans/2026-06-29-BACKLOG.md`, sekce „Pre-E10 control hygiene block" —
+2. `docs/archive/2026-06-29-BACKLOG.md`, sekce „Pre-E10 control hygiene block" —
    nese závaznou PM direktivu k E10/E11.
 3. `CLAUDE.md` v kořeni projektu — konvence, testovací patra, release workflow.
 

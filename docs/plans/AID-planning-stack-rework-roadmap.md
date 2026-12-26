@@ -276,7 +276,7 @@ Rozsah:
    registru a doplněním deklarace události.
 
    **Vstup pro návrh:** analýza sedmi tříd použití napříč AIDem
-   (`docs/plans/2026-06-29-BACKLOG.md`, sekce „Analýza: kde jinde v AID mají
+   (`docs/archive/2026-06-29-BACKLOG.md`, sekce „Analýza: kde jinde v AID mají
    hooky přidanou hodnotu") — doručení protokolu subagentovi, kontrola výstupu
    agenta, zákaz akce v daném stavu, kontinuita kontextu, konec turnu,
    životní cyklus prostředí, telemetrie. Vrstva musí unést všech sedm, i když
