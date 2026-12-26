@@ -3,7 +3,7 @@
 Jediný živý seznam toho, co v AID zbývá. Tvar hlídá `aid-backlog-check.py`, popis je v dovednosti memory, oddíl Backlog.
 Hotové starší než 90 dní jsou vedle v `backlog-archiv.md`.
 
-- Převedeno 26. 12. 2026. Úplné původní texty včetně záznamů kurátora jsou v gitu, naposledy v commitu ad567ad7.
+- Převedeno 26. 12. 2026. Úplné původní texty včetně záznamů kurátora jsou v gitu, naposledy v commitu d9c0a28d.
 - U každé otevřené položky je dole, co se 26. 12. 2026 ověřilo. Vyřazené mají u sebe důvod a toto datum, ne den opravy.
 - Priorita převedená z původní: high = vysoká, medium = střední, low a „nespěchá“ = nízká.
 - Čísla IMP-720 až IMP-733 dostaly položky, jejichž staré číslo patřilo dvěma věcem nebo žádné nemělo.
@@ -26,13 +26,13 @@ Dosud vznikl jen přestavěný starý web. Celý postup od struktury po vzhled m
 
 Ověřeno 26. 12. 2026: záznam o takovém běhu v repu není.
 
-### IMP-694 Studio připraví i bezpečné nastavení hostingu
+### IMP-694 Studio připraví a prověří nastavení pro spuštění webu
 - pro: majitel
 - priorita: střední
 - zapsáno: 2026-10-13, majitel
 - stav: odloženo: rozhodnutí majitele z 13. 10. 2026
 
-Studio by k webu vyrobilo a ověřilo i nastavení hostingu: bezpečnostní hlavičky, přesměrování a stránku pro chybějící adresu.
+Studio by k webu vyrobilo a ověřilo i nastavení serveru: ochranu neveřejných souborů, zabezpečení a stránku pro neplatnou adresu.
 
 #### Pro agenty
 - Oblast: scripts/aid-ui-preview.py, scripts/aid-ui-verify.sh, skills/ui-design/steps/6-build.md · druh: feature · původní priorita: medium · zdroj: PM 13. 10. 2026 (2: neřešíme nyní, backlog); PM 14. 10.: nesmí se zapomenout, P113
@@ -165,12 +165,12 @@ Ověřeno 26. 12. 2026: v kroku 0 seznam není.
 - zapsáno: 2026-10-04, majitel
 - stav: čeká
 
-Místo prázdného pole dostaneš tři návrhy s doporučením a možnost napsat vlastní. Dnes to platí jen u otázek na fakta.
+Místo prázdného pole dostaneš aspoň tři návrhy s doporučením a možnost napsat vlastní. Dnes to platí u otázek na fakta, předání a chybějící postup, u ostatních ne.
 
 #### Pro agenty
 **/aid-ui: každá otázka = 3 návrhy odpovědí + doporučení + vlastní (PM 4. 10. 2026, pilot P108 pilotní web).** Kdykoli uživatel v /aid-ui něco zadává, dostane otázku se třemi navrženými odpověďmi (karty `choose`), první doporučená, vlastní odpověď přes „Chci to jinak"; žádné otevřené otázky ani formuláře `soubor@sha`. Dnes je to jen pokyn a v pilotu ručně; vynutit v kroku (pravidlo MUST) i ve studiu (otázka bez 3 karet u druhů, kde PM zadává, se odmítne), karta umí označit odhad. Patří do dokončení P108.
 
-Ověřeno 26. 12. 2026: server vynucuje tři karty jen u druhu `facts`.
+Ověřeno 26. 12. 2026: tři karty vynucuje `server.py:431-449` a `:827-836`, u ostatních druhů nic.
 
 ### IMP-686 Přestavba textů webu nekopíruje starou kostru
 - pro: majitel
@@ -185,6 +185,94 @@ Nové texty dnes mohou kopírovat pořadí a délku těch starých. Studio má t
 
 Ověřeno 26. 12. 2026: pravidlo v krocích studia nenalezeno, chování neověřeno.
 
+### IMP-232 Dokončit uzávěr plánu i po přerušení
+- pro: agenti
+- priorita: střední
+- zapsáno: 2026-07-13, majitel
+- stav: čeká
+
+Trvalý doklad a srovnání starých plánů už fungují. Přerušení mezi sloučením a uzávěrem ale pořád čeká na ruční pokračování.
+
+#### Pro agenty
+Původní název: Canonical plan-level closure + automatic legacy reconciliation
+- **Status:** ready
+- **Priority:** high
+- **Effort:** L
+- **Type:** architecture / lifecycle / bookkeeping-integrity
+- **Source:** PM escalation after jiný projekt P062 blocked P065 despite completed merge and substantive review (2026-07-13)
+- **Affected surfaces:** `scripts/aid-fsm.sh` (`cmd_init`, `done-advance`, `plan-close`), `scripts/aid-plan-close-check.sh`, `skills/pipeline.md`, queue/active bookkeeping, plan-boundary report producers, new closure schema + migration/reconcile command
+
+**Problem**
+
+AID has two independently mutable notions of completion:
+
+1. **Delivery truth:** implementation commits merged to the target branch, gates/tests passed, Auditor/Curator review ran, and blocking findings were resolved or explicitly dispositioned.
+2. **Bookkeeping truth:** every `fsm-state.yaml.steps[]` row was flipped to `completed`, report frontmatter has a resolvable/fresh `Head`, and a zero-byte `ca-review-complete` marker exists in the expected EPIC evidence directory.
+
+The pipeline does not update these two truth sets atomically. If execution stops after merge/review but before the manual `plan-close` ceremony, later work is blocked even though there is no product defect. The recovery currently requires a human to inspect and hand-edit historical YAML/report metadata, which is both expensive and capable of falsifying provenance if a SHA is guessed or overwritten incorrectly.
+
+There is also a direct contract contradiction in the current implementation:
+
+- `pipeline.md` defines `plan-close` as **one plan-boundary checkpoint after the last EPIC**.
+- `cmd_plan_close` writes `ca-review-complete` only inside the single `evidence_dir` passed for one EPIC.
+- `cmd_init` scans **every historical EPIC from every other plan** and blocks when any EPIC has `audit-report.md` but lacks its own local marker.
+
+Therefore a correctly closed final EPIC cannot close its sibling EPICs, and any old incomplete bookkeeping record can block unrelated future plans indefinitely. Absence of a marker is also incorrectly reported as "unreviewed findings" even when review artifacts prove the opposite.
+
+**Confirmed reproduction**
+
+jiný projekt P062 was merged to `main` by `8ec27dc` with all three EPICs and substantive Auditor review (`pass_no_blocking_findings`, 11/11 acceptance criteria independently checked, 1723 tests passed, ruff clean). `E-062-3_3` has `ca-review-complete`; `E-062-1_3` and `E-062-2_3` do not. Their FSM files say `state:DONE` while retaining pending step rows; `P062-delivery.md` contains a non-resolving `Head` but a resolving `Head_at_generation`, and `P062-boundary.md` lacks `Head`. Starting P065 is blocked solely by these closure artifacts. This is the same recurring bookkeeping-staleness family previously seen when P061 blocked P062.
+
+**Required design**
+
+1. **One canonical closure artifact per plan.** Introduce a structured, schema-validated record such as `.aid-o/work/plan-closures/P062.json`; do not use per-EPIC zero-byte files as the source of truth. Minimum fields: `plan_id`, `status`, `covered_epics[]`, `merge_head`, `reviewed_head`, `reports[]` with hashes/heads, `blocking_findings`, `closed_at`, `generated_by`, and `reconciliations[]`.
+2. **Atomic automatic closure.** The successful last-EPIC merge/release path must idempotently synchronize step status, validate plan-boundary reports, update queue/active state, and write the plan closure before announcing the plan complete. Manual `plan-close` remains an explicit retry/diagnostic command, not routine operator ceremony.
+3. **Relevant-plan lookup only.** Cross-plan init must check the canonical closure of an explicit dependency or the actual immediately preceding plan required by policy. It must never scan every historical evidence directory and infer an active blocker from arbitrary missing files.
+4. **Truthful state vocabulary.** Distinguish `delivery_incomplete`, `review_blocked`, and `closure_incomplete`. Only the first two are product/review blockers. `closure_incomplete` should invoke safe automatic reconciliation and produce an actionable diagnostic if reconciliation cannot prove the repair.
+5. **First-class legacy reconcile.** Add a dry-run-by-default command, e.g. `aid-fsm.sh plan-reconcile P062 --from-merge <sha> [--apply]`. It may repair only facts it can prove mechanically and must append an audit event for every mutation. It must be idempotent.
+6. **No provenance invention.** Never replace a missing/invalid report SHA with current HEAD merely to make a gate green. Preserve a valid `Head_at_generation`; allow current-HEAD annotation only after mechanically proving the intervening delta is documentation/bookkeeping-only. Otherwise require report regeneration or an explicit PM waiver artifact.
+7. **Compatibility window.** During migration, read the new plan-level artifact first. Legacy per-EPIC markers may be accepted only through a deterministic adapter that proves all plan EPICs are covered; stop writing new per-EPIC markers after cutover and provide a removal deadline.
+
+**Acceptance criteria**
+
+- [ ] Closing the last EPIC of a three-EPIC fixture writes exactly one plan-level closure covering all three EPIC IDs.
+- [ ] Starting a dependent next plan succeeds when the canonical closure says `closed`, even if sibling evidence directories have no legacy marker.
+- [ ] An unrelated historical plan with missing markers cannot block a new plan.
+- [ ] A direct dependency with a real unresolved blocking finding still blocks initialization with the finding/report named.
+- [ ] `state:DONE` with pending steps cannot be newly produced; transition/closure either synchronizes the rows atomically or fails before writing DONE.
+- [ ] `plan-reconcile --dry-run` reports the jiný projekt P062-shaped inconsistencies without changing files.
+- [ ] `plan-reconcile --apply` repairs mechanically provable step/queue/closure drift, records provenance for every change, and is byte-stable on a second run.
+- [ ] A non-resolving report `Head` plus a valid historical `Head_at_generation` is never silently rewritten; code/test delta requires regeneration or waiver.
+- [ ] A boundary report with no derivable HEAD remains blocked with a regeneration instruction; the tool never guesses a SHA.
+- [ ] Missing cross-model/delivery-profile machinery configured as `observe` is recorded in closure assurance but does not masquerade as a code defect or block when policy says non-blocking.
+- [ ] Existing genuinely incomplete plans continue to block when delivery or review evidence is absent.
+- [ ] Cross-plan lookup is deterministic and independent of filesystem traversal order.
+
+**Mandatory tests**
+
+- Multi-EPIC plan happy path and idempotent second close.
+- Interrupted closure after merge, followed by automatic recovery.
+- Legacy jiný projekt P062 fixture: DONE+pending rows, two missing sibling markers, invalid delivery HEAD, missing boundary HEAD.
+- Unrelated historical incomplete plan versus explicit dependency incomplete plan.
+- Real blocking Auditor finding versus `observe/unverifiable` assurance-only finding.
+- Docs-only report drift (safe annotation) versus code/test drift (regeneration required).
+- Queue/active stale status reconciliation.
+- Crash/fault injection between closure substeps proving no false `closed` artifact is emitted.
+- Migration compatibility tests for consumers still carrying per-EPIC markers.
+
+**Non-goals**
+
+- Do not weaken substantive review, gates, blocking-finding enforcement, or dependency checks.
+- Do not bulk-mark arbitrary legacy steps complete solely because `state:DONE` is present.
+- Do not delete or rewrite historical evidence to hide inconsistencies.
+- Do not solve the jiný projekt P062 instance with permanent jiný projekt-specific exceptions.
+
+**Delivery recommendation**
+
+This is not a `/aid-do` change. Create a dedicated high-risk AID plan with at least: (1) closure schema/read path + corrected cross-plan gate, (2) atomic writer/lifecycle integration, and (3) legacy reconcile/migration + jiný projekt-shaped E2E fixtures. Roll out in observe/dual-read mode before making the new closure record the sole blocking source.
+
+Ověřeno 26. 12. 2026: `commands/aid-run.md:1069` a `:1077`; zbytek původního návrhu je dodaný od verze 2.58.
+
 ### IMP-283 Výběr cílených testů podle nastavení projektu
 - pro: agenti
 - priorita: střední
@@ -197,7 +285,91 @@ Mimo tento repozitář výběr cílených testů nepracuje.
 - Oblast: scripts/aid-select-tests.sh, defaults/test-audit.yaml · druh: feature · původní priorita: medium · zdroj: PM 2026-08-29 (agents aid-plugin-issues #9)
 **Produkční povrch projektu pro `targeted_tests` z konfigurace** (agents #9, 9B). Selektor zná jen `scripts/` a `defaults/` pluginu; mimo plugin je od v2.95.8 neaktivní (skip). Aby brána v konzumentském repu něco vybírala, potřebuje mapu cesta→testy z projektu (kandidát: `test-audit.yaml` / katalog). Effort M.
 
-Ověřeno 26. 12. 2026: odloženo už ve zdroji.
+Ověřeno 26. 12. 2026: mimo vlastní repozitář se výběr přeskočí (`aid-select-tests.sh:166-191`).
+
+### IMP-011 Přehled plánu ukáže u kroků i soubory
+- pro: agenti
+- priorita: nízká
+- zapsáno: nevím, agent
+- stav: čeká
+
+Účel a počet kritérií už ukazuje, soubory a rozsah ne.
+
+#### Pro agenty
+- Oblast: epic-orchestration · druh: enhancement · původní priorita: high · zdroj: v0.3.0-test
+**PLAN_REVIEW shows minimal step detail.** Current spec says "Format plan summary" but doesn't define a template. Agents show only role + one-line objective. Fix: add rich template to PLAN_REVIEW requiring per-step: files to create/modify, technologies, acceptance criteria count, estimated output size.
+
+Ověřeno 26. 12. 2026: `lib/aid-plan-summary.sh:229`.
+
+### IMP-013 Vodítko pro jemnější dělení kroků
+- pro: agenti
+- priorita: nízká
+- zapsáno: nevím, agent
+- stav: čeká
+
+Jemnější dělení serverové části by pustilo obrazovky dřív.
+
+#### Pro agenty
+- Oblast: planner · druh: feature · původní priorita: medium · zdroj: v0.3.0-test
+**Finer-grained step splitting for better parallelism.** Planner currently creates one large step per domain (e.g., "step_4_backend: all models + schemas + routers"). Should split into smaller steps by layer: data-layer → schemas → routers, enabling earlier parallelization with frontend. Not sub-step parallelization (multiple agents per step), but smarter step boundaries.
+
+Ověřeno 26. 12. 2026: `skills/plan-writing.md:662` dělí podle změn, tohle vodítko chybí.
+
+### IMP-014 Vyzkoušet živě tři souběžné agenty
+- pro: agenti
+- priorita: nízká
+- zapsáno: nevím, agent
+- stav: čeká
+
+Dílčí zkoušky jsou, celý živý běh doložený není.
+
+#### Pro agenty
+- Oblast: epic-orchestration · druh: optimization · původní priorita: high · zdroj: E-20260218-v020
+**Validate worktree isolation with a real parallel EPIC.** The v0.2.0 worktree dispatch code was written but never exercised. Schedule a validation EPIC with worktree strategy and at least 3 parallel agents.
+
+Ověřeno 26. 12. 2026: doklad o běhu nenalezen, v `P099-live-follow-up.md:12` chybí; patří sem i IMP-017.
+
+### IMP-015 Zkouška uložení a nalezení v paměti
+- pro: agenti
+- priorita: nízká
+- zapsáno: nevím, agent
+- stav: čeká
+
+Napojení na paměť nemá zkoušku od začátku do konce.
+
+#### Pro agenty
+- Oblast: epic-orchestration · druh: optimization · původní priorita: medium · zdroj: E-20260218-v020
+**End-to-end Qdrant integration smoke test.** Qdrant orchestration logging was added but only the no-Qdrant fallback path was exercised. Create a test EPIC with Qdrant running locally.
+
+Ověřeno 26. 12. 2026: `skills/memory-mcp.md` ji nemá; řešit s IMP-716.
+
+### IMP-085 Samo vyhodnotit opakované porušování pravidel
+- pro: agenti
+- priorita: nízká
+- zapsáno: nevím, agent
+- stav: čeká
+
+Záznamy se sbírají a umí se sečíst, závěr z nich nikdo nedělá.
+
+#### Pro agenty
+- Oblast: scripts/aid-compliance-report.sh + scripts/aid-fsm.sh · druh: enhancement · původní priorita: medium · zdroj: P032 retrospective
+**Automate `aid-compliance-report.sh --reflect` invocation (currently PM-driven manual only).** v2.17.0 ships `--reflect` flag with per-dimension trend + pattern detection (✅ / ⚠️ INVESTIGATE / 🔴 SYSTEMATIC), but no auto-trigger — PM must remember to run it. Three viable extensions, ranked: **(A)** done-advance hook: after every Nth post-deploy EPIC (e.g. N=5), auto-emit reflect summary into PM Summary block (highest-value, ~2h). **(B)** Telegram alert via `try_telegram_alert` when 🔴 SYSTEMATIC detected on any dimension (proactive notification, ~1h). **(C)** Daily cron `0 18 * * *` → reflect → telegram if non-green (periodic discipline independent of PM activity, ~30min). Pattern thresholds (0/1/≥2 fails) need validation across more EPICs before automating — current values are PM-decided defaults from P032 retrospective, may need calibration.
+
+Ověřeno 26. 12. 2026: `aid-diagnostic.sh:260`.
+
+### IMP-221 Pravidelná kontrola standardů celého repozitáře
+- pro: agenti
+- priorita: nízká
+- zapsáno: nevím, agent
+- stav: čeká
+
+Kontroluje se jen to, co se právě mění.
+
+#### Pro agenty
+- Oblast: pipeline-level: Standards Compliance (Auditor category I) audit scheduling/scope · druh: feature · původní priorita: low · zdroj: auditor (E-063-1_1 audit-report.md Scope Caveat)
+**Schedule a dedicated periodic full-repo Standards Compliance sweep** — this run's Standards Compliance score (95) was diff-scoped to this EPIC's changed files only, not a full-codebase sweep, because an exhaustive sweep is disproportionate to a single-EPIC audit given this repo's size (~15k+ lines bash plus a full TS/React GUI workspace). Auditor explicitly recommends a dedicated periodic full-repo pass as a separate backlog item — a process/coverage gap, not a defect in this run. Fix: define a periodic (e.g. monthly, or PM-triggered) full-repo Standards Compliance audit dispatch, independent of per-EPIC diff-scoped audits. Effort M.
+
+Ověřeno 26. 12. 2026: v `nightly-tests.yml` není.
 
 ### IMP-230 Zapsat past při filtrování nastavení
 - pro: agenti
@@ -212,6 +384,19 @@ Stejný omyl v zápisu filtru už opakovaně zdržel agenty.
 **yq v4 (mikefarah) rejects jq's `any(condition)` filter form used inline (`yq -e '[...] | any(...)'` → "bad expression, please check expression syntax") even though yq's docs suggest jq-like syntax; the established working pattern in this codebase (`aid-run-gates.sh`'s own `profile_defined_keys_json` line, now also `aid-select-tests.sh`'s Step 2 gate-registration test) is `yq -o=json '<path>' | jq '...'`.** Rediscovered independently by the Step 2 implementer this run — the same gotcha has evidently been hit and worked around more than once without ever being written down anywhere durable. Fix: add a one-line note to whichever convention doc/skill covers bash scripting patterns for this plugin (or a header comment in `scripts/lib/common.sh` if no such doc exists yet) so the next author doesn't rediscover it the hard way. Effort S.
 
 Ověřeno 26. 12. 2026: poznámka v dokumentaci není.
+
+### IMP-639 Souběžně spouštět i větší části plánu
+- pro: agenti
+- priorita: nízká
+- zapsáno: 2026-09-23, agent
+- stav: odloženo: až budou data ze souběžných kroků
+
+Souběžně dnes běží jen jednotlivé nezávislé kroky.
+
+#### Pro agenty
+**Souběžné celé EPICy.** Vynecháno z P098 (23. 9. 2026): souběžně poběží jen nezávislé kroky (plán 3). Vrátit se po plánu 3, až budou čísla ze souběhu kroků a EPICy skryté před PM.
+
+Ověřeno 26. 12. 2026: `skills/pipeline.md:1057`; původně celé etapy, ty už nejsou.
 
 ### IMP-675 Nastavení revizí v projektu jen jako rozdíly
 - pro: agenti
@@ -238,6 +423,34 @@ Každá malá oprava dnes spustí celý závěr znovu.
 **Oprava na konci plánu bez nového zmrazení kandidáta.** Zápis agents 1. 10. 2026 bod 4: každá oprava po CP7 = `freeze → gates → produce → kolo` znovu (~8 min bran na pokus; P010 devět pokusů). Návrh: oprava, která se nedotkla rozsahu, běží jako delta nad týmž kandidátem bez nového zmrazení. Velká změna v `aid-plan-fsm.sh`; rozhodnout, až data z `closing` (2.114.0) ukážou, kolik pokusů je typických. Nespěchá.
 
 Ověřeno 26. 12. 2026: cesta v `aid-plan-fsm.sh` není.
+
+### IMP-002 Uložit do plánu zvolenou platformu a nasazení
+- pro: agenti
+- priorita: nevím
+- zapsáno: nevím, agent
+- stav: čeká
+
+Domluva se na ně ptá, ale do plánu se nezapíšou tak, aby šly později přečíst.
+
+#### Pro agenty
+- Oblast: brainstorming · druh: feature · původní priorita: high · zdroj: E-20260221-c5de
+**Persist `docker_recommended`, `workflow_detected`, and `platform` to plan document and project-profile.yaml.** These brainstorming outputs are computed during a session but never written anywhere durable. The planner reads `docker_recommended` from the "brainstorming plan" (Section 7.4) but the plan template has no such field — the flag is ephemeral. Fix: (a) add `docker_recommended: bool`, `workflow_detected: bool`, `platform: str | null` to plan frontmatter, (b) add optional `workflow.platform`, `docker.compose_recommended` fields to `project-profile.yaml` template, (c) update brainstorming Step 7 to write these fields. Sources: step_3_architect (docker rules defined), step_4_architect (planner reads flag but plan template missing it).
+
+Ověřeno 26. 12. 2026: `skills/brainstorming.md:345` se ptá, předání na řádku 529 je nenese.
+
+### IMP-006 Vzory pro složitější postupy s agenty
+- pro: agenti
+- priorita: nevím
+- zapsáno: nevím, agent
+- stav: čeká
+
+Pro návrh takových aplikací chybí hotové ukázky.
+
+#### Pro agenty
+- Oblast: workflow-intelligence · druh: feature · původní priorita: medium · zdroj: E-20260221-c5de
+**Phase 2 workflow intelligence: concrete implementation EPICs for designed patterns.** Phase 1 (this EPIC) established the spec: questioning, platform detection, UI derivation, Docker templates, knowledge enrichment. Phase 2 should create actual implementation: (a) LangGraph multi-agent coordinator pattern as a runnable template, (b) N8N webhook pipeline with custom node pattern, (c) streaming response handling for LangChain, (d) human-in-the-loop implementation with checkpointer. These would live as `defaults/examples/` files and/or playbooks. Sources: step_1_architect (static knowledge exists but no runnable implementation), workflow-intelligence.md Platform-Specific Knowledge section.
+
+Ověřeno 26. 12. 2026: v `skills/brainstorming.md` ani výchozích souborech nejsou.
 
 ### IMP-620 Závěrečná kontrola se ptá na sílu nových testů
 - pro: agenti
@@ -304,6 +517,45 @@ Agent by nečekal uprostřed běhu na zásah s tajnými údaji.
 
 Ověřeno 26. 12. 2026: značka v pravidlech plánu není.
 
+### IMP-648 Porovnat dva modely revizora na živých kolech
+- pro: agenti
+- priorita: nevím
+- zapsáno: 2026-09-24, agent
+- stav: čeká
+
+Rozhodnutí o modelu stojí na jednom balíku, slíbených pět kol se neporovnalo.
+
+#### Pro agenty
+**Porovnat gpt-6-sol medium s terrou na živých revizích.** PM 24. 9. 2026 nastavil Codex na `gpt-6-sol` medium (2.104.1); na jednom balíku našel 1/4 blokerů terry. Na prvních pěti kolech s Codexem pustit stejný uložený prompt (`.aid-o/work/evidence/<plán>/…/round-N/prompt-<role>.md`) ještě jednou na `gpt-5.6-terra` high a porovnat nálezy (ruční běh `_run_codex_isolated`, bez změny kódu). Výsledek do `docs/plans/P099-codex-model-check.md`, pak PM rozhodne o modelu natrvalo.
+
+Ověřeno 26. 12. 2026: v `P099-codex-model-check.md:44-60` je jen jedno měření; model se mezitím změnil, zadání chce přepsat.
+
+### IMP-651 Změřit tři plány po odstranění slepých uliček
+- pro: agenti
+- priorita: nevím
+- zapsáno: 2026-09-24, agent
+- stav: čeká
+
+Tabulka měření je prázdná, přínos vydání tak není doložený.
+
+#### Pro agenty
+**P100 follow-up: změřit tři plány po 2.105.0.** Vlastník: controller prvního plánu po vydání. Kolik `*_force_override` bez rozhodnutí PM, kolik ručních zásahů do stavových souborů v `aid-plugin-issues.md`, která odmítnutí se objevila a zda `next:` fungoval. Měřit `jq` příkazem z P100 Resources Verification (ne `aid-diagnostic.sh`, ten nečte ACTA/agents ani force události); výsledek do `docs/plans/P100-live-follow-up.md`. **Stav 24. 9. (2.105.1):** vyřešeno — runner jmenuje každou padající sadu, 21 sad opraveno (3 skutečné chyby: kritéria přijetí v cp7, cesta v `/aid-status`, profil `release_quarantine`; 1 moje z P099: agenti bez inventáře), dvě jednorázová přijetí přejmenována, aby je runner nespouštěl.
+
+Ověřeno 26. 12. 2026: `docs/plans/P100-live-follow-up.md:27-33` nevyplněno; poznámka „vyřešeno“ v textu patří k IMP-732.
+
+### IMP-656 Zadání kroku ponese přístup celého plánu
+- pro: agenti
+- priorita: nevím
+- zapsáno: 2026-09-24, agent
+- stav: čeká
+
+Agent dostane cíl a kritéria kroku, ale ne celkovou architekturu.
+
+#### Pro agenty
+**Zadání kroku nenese architekturu plánu.** agents P008 #13. Oprava: oddíl Approach (a Architecture/Data Model, jsou-li) do EPIC.md přes `extract_section`, v zadání kroku jen odkaz. Triáž 24. 9. #19.
+
+Ověřeno 26. 12. 2026: `aid-dispatch-contract.sh:154-168` ji nepředává; dřívější cíl EPIC.md už neexistuje.
+
 ### IMP-662 Závazek přenesený z kroku do dalšího kroku
 - pro: agenti
 - priorita: nevím
@@ -343,19 +595,6 @@ Ověřeno 26. 12. 2026: `aid-fsm.sh` ani `aid-plan-fsm.sh` verzi nezapisují.
 
 Ověřeno 26. 12. 2026: čeká na měření.
 
-### IMP-689 Potvrzovací kolo bez celého rozdílu
-- pro: agenti
-- priorita: nevím
-- zapsáno: 2026-10-01, agent
-- stav: odloženo: až budou data z přehledu zadání
-
-Revizor čte tisíce řádků, aby potvrdil jednu opravu.
-
-#### Pro agenty
-**Potvrzovací kolo bez celého `diff.patch`.** Agents 1. 10. 2026: u kroku 12 dostal revizor 3216 řádků, aby potvrdil jednu opravu; paket už nese otevřené nálezy + `fix.patch`, ale za nimi jde celý diff. Rozhodnout nad inventurou promptů (IMP-679): kolik nálezů potvrzovacích kol cituje diff mimo `fix.patch`. ČEKÁ NA DŮKAZ.
-
-Ověřeno 26. 12. 2026: celý rozdíl je v paketu dál.
-
 ## K opravě
 
 ### IMP-692 Agent by dokázal podvrhnout tvoje rozhodnutí
@@ -385,6 +624,19 @@ Studio zastaví agenta, který tvou odpověď přeskočí nebo použije špatně
 
 Ověřeno 26. 12. 2026: mez je dál popsaná v hlavičce `aid-ui-state.sh`.
 
+### IMP-650 Uzavřený plán ukáže, co po sobě uklidil
+- pro: majitel
+- priorita: nevím
+- zapsáno: 2026-09-24, agent
+- stav: čeká
+
+Po dokončení plánu se kopie a větve uklidí samy. Výsledek úklidu ale nevidíš a plán se uzavře, i když se něco uklidit nepovede.
+
+#### Pro agenty
+**Po merge plánu se povinně uklízí.** PM 24. 9. 2026: konec plánu (`plan-close`) musí po sobě uklidit vše, co plán vyrobil, ne jen audit hooků (IMP-646): worktree plánu a kroků (`.aid-worktrees/` dnes drží `brainstorm-P098`, `plan-P087`, `plan-P097`, `p099-smooth-run`), větve `plan/*` a `step/*` sloučené do main (po souběžné vlně se kopie kroku maže jen po čistém sloučení; větev `step/*` zůstává vždy a kopie spadlého agenta také), dočasné soubory ve state rootu, staré záznamy auditu. Úklid jako krok konce plánu, který se zapíše do stránky dodávky (co smazáno, co ponecháno a proč); plán s neuklizeným stavem není uzavřený. Hrozí: disk, zmatení dalších běhů starými větvemi a stromy.
+
+Ověřeno 26. 12. 2026: úklid je hotový (`_pfsm_cleanup_leftovers`, `cleanup.json`), chybí na stránce dodávky a uzavření nepodmiňuje.
+
 ### IMP-226 Dvě funkce kontroly důkazů jsou příliš dlouhé
 - pro: agenti
 - priorita: vysoká
@@ -399,6 +651,90 @@ Těžko se čtou a upravují.
 
 Ověřeno 26. 12. 2026: dnes 147 a 118 řádků.
 
+### IMP-248 Výsledek brány nenese otisk spuštěného příkazu
+- pro: agenti
+- priorita: vysoká
+- zapsáno: 2026-07-17, agent
+- stav: čeká
+
+Zpětně nejde strojově ověřit, který příkaz opravdu běžel.
+
+#### Pro agenty
+- Oblast: plugins/aid-orchestrator/scripts/aid-run-gates.sh (gate result provenance) · druh: bug · původní priorita: high · zdroj: auditor (E-065-5_7, audit-report.json finding c3-E-065-5_7-0, 3rd live dispatch) + curator (E-065-5_7, independent corroboration via E-065-1_7..4_7 gates_report.json comparison)
+**`gates_report.json`'s per-gate PASS evidence has no `command_fingerprint` field for any gate — confirmed systemic across the whole gates system, not specific to this EPIC.** The 3rd live Codex DONE-review dispatch for this EPIC (`audit-report.json`, `audit_report_ref sha256:d9760aef5c3dfd7df657300a1c8b0f1ae2bcd54d114a3c5e7eb8790efe679502`, reviewed_head `16f668f`) returned `status:fail` with one HIGH-severity finding (`c3-E-065-5_7-0`): the PASS evidence for `bats_fsm`/`bats_all` records `exit_code` and command strings but no `command_fingerprint`, so the audit's mandatory check-table step 3 (verify gate results via command fingerprint) could not be completed for either gate. Independently corroborated by this Curator, not just taken on the auditor's word: `jq '.gates.bats_fsm | keys'` against the real, auto-generated, already-merged `gates_report.json` of E-065-1_7, E-065-2_7, E-065-3_7, and E-065-4_7 returns the identical key set (`attempts, duration_ms, exit_code, gate, output, result, runtime_baseline`) in every case — `command_fingerprint` is absent from all four. `aid-run-gates.sh` has evidently never emitted this field for any EPIC in this project's history; this is the first time a DONE-review check-table has scrutinized gate provenance closely enough to catch the gap, not a regression introduced by this EPIC's docs+FSM-fix work. Fix: add a `command_fingerprint` field (a stable hash of the resolved gate command string, and any inputs material to reproducing the run) to each gate's result object emitted by `aid-run-gates.sh`, so a future cross-provider DONE-review audit can complete check-table step 3 without a manual workaround. Effort M.
+
+Ověřeno 26. 12. 2026: řádek nese jen otisk definice (`definition_sha256`), otisk příkazu zůstává v záznamu úlohy.
+
+### IMP-004 Shodu čísla verze nehlídá povinná brána
+- pro: agenti
+- priorita: střední
+- zapsáno: nevím, agent
+- stav: čeká
+
+Kontrola existuje, ale spouští se ručně.
+
+#### Pro agenty
+- Oblast: epic-orchestration · druh: feature · původní priorita: medium · zdroj: E-20260221-c5de
+**Add `version_consistency` gate to the gate registry.** Lessons learned from E-20260221-c5de explicitly recommends this: "all artifact versions must match release version at deployment time." Currently enforced only by the docs agent in Step 8, not as a formal gate. Fix: add `version_consistency` to `gates.yaml` with `type: rule` (inspect modified files' version footers vs. CHANGELOG latest version); invoke during docs gate evaluation. This prevents version drift when EPICs modify multiple skill files. Sources: step_8_docs (version alignment was a manual step), lessons-learned 2026-02-23 entry.
+
+Ověřeno 26. 12. 2026: `CONTRIBUTING.md:134`, `aid-release.sh` ji nevolá.
+
+### IMP-036 Pokyny k vydání si odporují
+- pro: agenti
+- priorita: střední
+- zapsáno: nevím, agent
+- stav: čeká
+
+Jedno místo říká vydat celý plán, jiné rozhoduje o verzi u každého běhu.
+
+#### Pro agenty
+- Oblast: skills/epic-orchestration.md · druh: refactoring · původní priorita: medium · zdroj: E-20260224-fa01
+**Auto-mode release logic split across `epic-orchestration.md` and `auto-done-state.md` creates dual-source ambiguity.** The DONE state in `epic-orchestration.md` contains inline FIRST AID mode checks for release decisions (Steps 3-4), while `auto-done-state.md` Section 2 defines the same release decision protocol in full. Any future change to release logic must be applied in two places. Fix: refactor `epic-orchestration.md` DONE state to delegate all auto-mode release behavior to `auto-done-state.md` with a single call-out reference, making `auto-done-state.md` the single source of truth for auto-mode DONE behavior. Sources: step_7_backend (E-20260224-fa01).
+
+Ověřeno 26. 12. 2026: `skills/pipeline.md:1454` proti `:1624`.
+
+### IMP-119 Kontrola plánu může přečíst číslo z textu plánu
+- pro: agenti
+- priorita: střední
+- zapsáno: nevím, agent
+- stav: čeká
+
+Stane se to u plánu s neukončenou hlavičkou.
+
+#### Pro agenty
+- Oblast: scripts/aid-cp1-gate.sh, scripts/tests/test-cp1-gate.sh · druh: bug · původní priorita: medium · zdroj: curator (E-046-3_3)
+**`aid-cp1-gate.sh` frontmatter parser reads plan body when closing `---` is absent, allowing body-level `id:` or `risk: low` to influence gate behavior.** Current loop breaks on second `---` only when `plan_id` is set — but for malformed plans without a closing delimiter, it reads the entire file. Fix: add explicit two-delimiter state machine (`in_frontmatter=0` flag) and add a test for plans with no closing `---`. Effort M.
+
+Ověřeno 26. 12. 2026: `_aid_fm_get` v `lib/aid-roots.sh:269` vrátí hodnotu bez ověření konce hlavičky.
+
+### IMP-162 Chybějící podklad obrazovky se pozná pozdě
+- pro: agenti
+- priorita: střední
+- zapsáno: nevím, agent
+- stav: čeká
+
+Plán změny obrazovky projde převodem bez varování.
+
+#### Pro agenty
+- Oblast: scripts/aid-plan-to-epic.sh · druh: feature · původní priorita: low · zdroj: curator (E-056-3_3)
+**No warning when existing_ui step is missing UI Change Contract at EPIC generation time.** If a plan author sets `UI Change Mode: existing_ui` but omits `UI Change Contract`, the comment `<!-- step-N: ui_change_mode=existing_ui -->` is written with no path/sha256. The controller then receives `ui_change_contract: null` and must escalate during EXECUTE — wasting a pipeline run. Fix: add a stderr warning in `aid-plan-to-epic.sh` when `ui_change_mode=existing_ui` but `ui_change_path` is empty. Effort M.
+
+Ověřeno 26. 12. 2026: `lib/aid-plan-json.sh:230` a `:626` zapíše prázdný kontrakt.
+
+### IMP-179 Agent dostane starý pokyn, když se mění za běhu
+- pro: agenti
+- priorita: střední
+- zapsáno: nevím, agent
+- stav: čeká
+
+Nesoulad se už ohlásí, agent ale dál čte nainstalovanou verzi.
+
+#### Pro agenty
+- Oblast: agents/curator.md, agent/subagent dispatch mechanism · druh: bug · původní priorita: high · zdroj: curator (E-057-2_2 DONE review, R-E057-2), self-observed dogfooding; curator (E-059-1_2 DONE review, R-E059-1), 3rd independent confirmation
+**Curator/Auditor subagent system prompts do not pick up an agents/*.md protocol change within the same EPIC that authored it — dispatch-time inline instructions are the only current mitigation, and are easy to omit.** Direct dogfood evidence from this very review: the Curator instance dispatched to review E-057-2_2 was instantiated with `agents/curator.md` verbatim as it existed at `89d30ee` (pre-EPIC — confirmed via `git show 89d30ee:...curator.md` byte-for-byte match against the system-prompt text, including the now-superseded "parallel...OPTIONAL audit_report" language), not the HEAD version this EPIC wrote (serial/REQUIRED/`INPUT_INCOMPLETE`/dual-emit). The only reason this review followed the new protocol at all is that the dispatching orchestrator manually pasted the new Phase-1 contract into the dispatch prompt as a workaround — a hand-written patch over a structural gap, not a fix to it. Any Curator/Auditor dispatch that omits such an inline override (e.g. a routine automated DONE-phase run right after this EPIC merges, before a session restart) will silently execute the stale pre-merge protocol — this is the exact failure class Principle #1 in `AID-v3-principles.md` (detector without enforcement is decoration) warns about, except here it's *protocol* staleness, not a missing enforcement wire. Compounding evidence: this review's own outer dispatch preamble and the base `aid-orchestrator:curator` agent-type description shown to this session both independently use the *old* "parallel"/"OPTIONAL" framing, not the new one — i.e. at least two separate points in the current live orchestration path had not picked up this EPIC's change at review time. Fix: needs investigation, not a mechanical patch — options include (a) documenting in this repo's CLAUDE.md that any EPIC modifying `agents/*.md` requires a restart-equivalent step before that agent type can be safely re-dispatched within the same session/plan, (b) a pipeline.md dispatch-time freshness check (e.g. compare a hash of the live `agents/curator.md` against a hash embedded in the dispatch prompt, fail closed on mismatch), or (c) confirming/documenting whether Claude Code's plugin/subagent loading can in fact hot-reload mid-session and, if so, why it didn't here. Effort L (architecture/process investigation, not a code diff). **UPDATE (E-059-1_2 DONE review, R-E059-1): confirmed a THIRD independent time, in the same review.** The dispatcher's own note revealed the Auditor dispatched just before the Curator in this review had its cached `agents/auditor.md` missing the entire C3 mode/dual-emit protocol; the Curator then independently found its own system-prompt-embedded `curator.md` still said "in parallel with Auditor" / `audit_report` "OPTIONAL", when the live file at HEAD says "serial" / "REQUIRED". Three occurrences across two EPICs (E-057-2_2, E-059-1_2 x2) meets this project's literal "3+ agents report same area+type" consensus bar — already at this backlog's priority ceiling (`high`), flagging for PM visibility that mechanical mitigation (option (b): dispatch-time freshness hash check) is now evidenced 3x, not hypothetical.
+
+Ověřeno 26. 12. 2026: `enforcement-registry.yaml:3308`.
+
 ### IMP-191 Otisk nálezu může být stejný pro dva různé nálezy
 - pro: agenti
 - priorita: střední
@@ -412,6 +748,48 @@ Pole se spojují bez ošetření oddělovače, takže dva různé nálezy mohou 
 **Deliberately deferred from P059** (out of C4/E9 scope — P059 Step 7 consciously left this fingerprint-injectivity fix OUT, NOT resolved; tracked here for a follow-up sweep that also covers the pre-existing universal `fingerprint()`). Original finding: **`fingerprint_audit_report()`'s 7-field (`project_id`, `artifact_type`, `occurrence_id`, `severity`, `area`, `finding`, `recommendation`) concatenation joined with a single raw `0x1F` (unit separator) byte, then sha256-hashed, is not injective — no escaping, length-prefixing, or rejection of embedded `0x1F` inside field values.** Auditor (C3.1 hotfix pass @ HEAD `3b2314c`, the commit that introduced this function) empirically confirmed a genuine collision by direct function call: `severity='p\x1fq', area='r'` and `severity='p', area='q\x1fr'` produce the IDENTICAL fingerprint `sha256:238f4148...` despite different field values — printf's own inter-field separator becomes indistinguishable from an embedded `0x1F` in a neighboring field, letting bytes redistribute across the boundary. `severity` is enum-validated earlier in `aid-protocol-validate.sh`, closing 2 of the 4 adjacent field boundaries (`occurrence_id|severity`, `severity|area`) to practical exploitation, but `area`, `finding`, `recommendation`, and `occurrence_id` are all free-text with no schema constraint on byte content (`audit-report.schema.json`'s `findings.items.properties` doesn't even list them) — leaving the `area|finding` and `finding|recommendation` boundaries genuinely open if either field ever contains a raw `0x1F` byte (valid to embed via a `` JSON escape, which `jq -r` decodes back to the raw byte). All 5 content fields individually confirmed to correctly invalidate the fingerprint under normal (non-colliding) tampering — the formula works for the common case; this is specifically a crafted-collision soundness gap, not a broken check. Capped at medium, not high/critical: the fingerprint mechanism carries no HMAC/secret key (a determinism/tamper-EVIDENCE check, not adversarial-forgery-resistant even in the non-colliding case — an actor with file-write access can already forge a fresh valid fingerprint for arbitrary content), so this doesn't create a new privilege escalation, but it is a real soundness gap in the specific guarantee the mechanism claims (finding content is bound to its fingerprint). Note: this same `\x1f`-join pattern also exists in the pre-existing universal `fingerprint()` function (not new to this EPIC) — same theoretical weakness, newly surfaced by dogfooding the new type-specific formula; out of scope for this fix but worth a follow-up sweep. Fix (3 options from the Auditor): (a) reject/strip control bytes `0x00`-`0x1F` from `occurrence_id`/`area`/`finding`/`recommendation` at write time (simplest — these are human/LLM-authored prose fields that should never legitimately contain them), (b) hash each field independently first (sha256 per field) and concatenate the fixed-length 32-byte digests before the final hash (domain separation, immune to delimiter redistribution regardless of content), or (c) JSON-canonicalize the 7-tuple and hash that instead of manual delimiter-joining. Add a regression test asserting `fingerprint_audit_report` is injective across an embedded-separator adversarial fixture. Effort M.
 
 Ověřeno 26. 12. 2026: skládání otisku je beze změny.
+
+### IMP-193 Popis vstupů vydání si protiřečí
+- pro: agenti
+- priorita: střední
+- zapsáno: nevím, agent
+- stav: čeká
+
+Tabulka slibuje blokování, odstavec pod ní tvrdí opak.
+
+#### Pro agenty
+- Oblast: docs/extending-aid.md:919-925 (REQUIRED-inputs table), plugins/aid-orchestrator/scripts/tests/bats/test-release-policy.bats:40 (Doc-1 row 17) · druh: bug · původní priorita: high · zdroj: auditor (E-059-2_2, audit-report.json finding R-E059-2:c4_content_verdict_blindness, severity high) + curator (E-059-2_2), independently confirmed and checked for siblings (none beyond the 2 already cited)
+**C4's REQUIRED-inputs table and the Doc-1 disposition table's row-17 claim both overclaim content-verdict blocking that `aid-release-policy.sh` does not implement.** Auditor (R-E059-2) confirmed live via fixture rewrite: `check_required_present()`/`process_profile_gated()` gate 8 of 11 canonical inputs (`review_profile`, `delivery_gate`, `semantic_review_final`, `acceptance_evidence`, `gates_report`, `plan_review`, `curator_report`, `audit_report`) on `_is_json()` (presence + parseability) ONLY — none ever read `.status`/`.verdict.ready`/`.delivery_gate.delivery_ready`. `docs/extending-aid.md` line 921 ("Effect when absent/**failing**") and `test-release-policy.bats` line 40 (row 17 "unit pass, prod wiring fail → blocked ... ADAPTED → semantic-review-final fail → release_ready false") both claim a content-fail check that exists nowhere in the 87-test suite (confirmed by direct code read: `aid-release-policy.sh` never references `.status`/`.verdict`/`.delivery_ready`/`.would_block` for these 8 inputs). Curator independently re-checked for siblings elsewhere in the doc and found none — the rest of the "Fail-closed rules" bullet list and the D11/CONDITIONAL sections are accurate, and this is the *only* gap the otherwise-thorough "What E9 core Does NOT Deliver" section omits (6 other limitations ARE correctly disclosed there). D3 observe-mode only — no live gate is bypassed today. Distinct from IMP-176 (which is about `head_sha`/`input_manifest_hash` presence-vs-cryptographic-binding, a different field/mechanism). **Scope: wording correction only** — implementing real content-verdict checks is E10 promotion work, already correctly named as future scope in the same doc section; do not expand this fix into that. Fix: (1) reword the table's "Effect when absent/failing" column to "absent/unparseable only" for the 6 truly presence-only REQUIRED inputs (call out `verification_report` separately — it IS genuinely content-checked via `aid-evidence-verify.sh`); (2) add an explicit 7th bullet to "What E9 core Does NOT Deliver"; (3) correct the Doc-1 table's row-17 disposition text so it no longer claims coverage that doesn't exist (reclassify alongside rows 3/4/9-10/13-16's N/A convention, or mark ADAPTED-ADVISORY like row 5). Effort S (text-only, no code change).
+
+Ověřeno 26. 12. 2026: `docs/extending-aid.md:679` proti `aid-release-policy.sh:262`.
+
+### IMP-197 Agent může zapsat přímo do hlavní větve
+- pro: agenti
+- priorita: střední
+- zapsáno: nevím, agent
+- stav: čeká
+
+Pojistka u běžného plánu zápis do hlavní větve nezastaví.
+
+#### Pro agenty
+- Oblast: plugins/aid-orchestrator/scripts/aid-fsm.sh or a git hook (no structural guard exists today) · druh: architecture · původní priorita: medium · zdroj: auditor (E-059-2_2, audit-report.json finding R-E059-2:rogue_subagent_main_commit_recurrence, severity low) + curator (E-059-2_2), escalated per persistence rule and cross-referenced against the PM live-probe log
+**A subagent has now committed directly to `main` mid-EPIC 4 documented times, most recently commit `a5d380a` during this EPIC's own Step 4 — caught pre-push and reassembled onto the task branch as `6e870e6` (transparently self-documented in main commit `9a2f8fa`). Self-recovery every time; zero automated precondition currently prevents the write in the first place.** Auditor (R-E059-2) independently confirmed zero residual impact on `origin/main` this occurrence (verified via `merge-base`/ancestry, not just the commit message) — fully contained this time. **Escalated from the Auditor's own "low" severity to medium** per this project's persistence rule (same unresolved pattern across 2+ runs → escalate one level): this is the 4th recurrence, previously tracked only via the PM's own live-probe OBS log directly on `main` (e.g. commits `9a2f8fa`, `03888c5`), never before formalized as an actionable backlog item. Fix: add an FSM or git-hook precondition that structurally blocks a subagent's commit from landing on `main` outside its designated task branch, per this project's own `AID-v3-principles.md` Principle 1 ("Detector without Enforcement is Decoration" — self-recovery is not enforcement). Genuinely needs a design decision (pre-commit hook vs. FSM precondition; which identity/environment signal reliably distinguishes a "subagent" commit from a legitimate PM commit to `main`, to avoid false-positives blocking real PM work) — flag for PM prioritization before any unattended auto-apply. Effort M.
+
+Ověřeno 26. 12. 2026: `aid-fsm.sh:309-313` dá plánu `governs_main=false` a pre-commit ho pak přeskočí.
+
+### IMP-206 Zápis rozhodnutí do paměti nesplní vlastní pravidlo
+- pro: agenti
+- priorita: střední
+- zapsáno: nevím, agent
+- stav: čeká
+
+Pravidlo chce ukázku kódu i tam, kde nedává smysl, a nikdo to nekontroluje.
+
+#### Pro agenty
+- Oblast: plugins/aid-orchestrator/skills/memory-mcp.md (§2 Required Fields, §8 Quality Gate check #4) vs step_1_backend/output.md (E-061-2_6) · druh: bug · původní priorita: medium · zdroj: curator (E-061-2_6), independently found via direct evidence read, not self-disclosed by any agent
+**A `memory_writes` entry with `type: decision` was accepted into evidence with no `code_example` field at all, despite `memory-mcp.md` listing `code_example` as a required field for every entry (§2) and §8's Quality Gate check #4 ("Code example | Present and >= 3 lines") — no rejection/re-dispatch event appears anywhere in `timeline.jsonl` for this step.** Independently verified: `steps/step_1_backend/output.md` lines 391-394 contain a `type: decision` memory_writes entry (summary + source_file + tags only, no `code_example` key), immediately following a compliant `type: pattern` entry that does have one. Two plausible root causes, not yet distinguished: (a) whoever/whatever validates `memory_writes` before advancing the step did not actually check the `code_example` field's presence (a real enforcement gap — Detector without Enforcement, if a detector was even invoked), or (b) `code_example` is not really meaningful for a `decision`-type entry describing a behavioral/design contract rather than a code pattern, and the schema is over-specified for that type. Fix: either (1) wire the described §8 Quality Gate to actually check `code_example` presence/length pre-advance and re-dispatch on failure as documented, or (2) if `decision`-type entries are legitimately code-example-exempt, say so explicitly in `memory-mcp.md`'s Required Fields table (e.g. "code_example: required except for type: decision") so the schema matches enforcement intent. Effort M (needs a decision on which of (1)/(2) is correct before implementing).
+
+Ověřeno 26. 12. 2026: `skills/memory-mcp.md:238`.
 
 ### IMP-210 Zápis do gitignore neodmítne text s novým řádkem
 - pro: agenti
@@ -455,19 +833,19 @@ Testy hledají cesty, jména a známé klíče, ale ne identifikátor sezení.
 
 Ověřeno 26. 12. 2026: vzor v `test-e2e-evidence-clean.bats` není.
 
-### IMP-254 Změna zadání revizorů nemá určené riziko
+### IMP-254 Změna zadání revizorů se kontroluje příliš zlehka
 - pro: agenti
 - priorita: střední
 - zapsáno: 2026-07-20, agent
 - stav: čeká
 
-Soubory se zadáním revizorů nejsou v mapě, podle které se určuje hloubka kontroly.
+Změna zadání revizorů se posuzuje jako drobná úprava dokumentace, i když mění hloubku kontroly.
 
 #### Pro agenty
 - Oblast: plugins/aid-orchestrator/defaults/policies/review-profiles.yaml · druh: bug · původní priorita: medium · zdroj: orchestrator (E-065-7_7, DONE-review evidence refresh) + curator (E-065-7_7, independently verified)
 **No surface `path_glob` matches `defaults/prompts/**/*.md` — a diff touching this EPIC's own C0/C3 audit-prompt files computes `risk_profile:"unverifiable"` instead of a real risk tier.** Independently verified (not taken on faith): E-065-7_7's own `review-profile.json` (HEAD `26cc913`) shows `risk_profile:"unverifiable"`; `changed-paths.txt` + `gates_report.json.covered_paths` both confirm `defaults/prompts/c0-plan-review-prompt-v1.md` and `defaults/prompts/c3-audit-prompt-v2.md` are in this EPIC's diff; direct read of `review-profiles.yaml`'s 6 surfaces confirms none match `defaults/prompts/**/*.md` — `control_instruction`'s own comment (line 6) explicitly scopes itself to commands/skills/agents/templates, not prompts. `unknown_surface_profile:"unverifiable"` (line 3) means the unmatched surface drags the whole diff's computed profile to "unverifiable" — fails CLOSED toward maximal scrutiny (not a security hole), but surprising for a mature EPIC's own audit-prompt subsystem to register as "unknown". Same policy-coverage-gap category already fixed once this session for `e2e/evidence/**` fixtures (commit `4c8f0ec`). Discovered by the orchestrator directly (not a Codex audit finding) while refreshing `review-profile.json` for this dispatch. Fix: add a `path_glob` for `plugins/aid-orchestrator/defaults/prompts/**/*.md` (most naturally under `control_instruction`, or a new dedicated surface — these prompts drive C0/C3 audit dispatch content and review-lens selection, arguably closer to `scripts_core` risk than static docs) plus a fixture/test case exercising a prompts-only diff. Effort S.
 
-Ověřeno 26. 12. 2026: `defaults/prompts` v review-profiles není.
+Ověřeno 26. 12. 2026: vzor pro `defaults/prompts` chybí, chytí ji `**/*.md` s rizikem `docs_trivial` (`review-profiles.yaml:139-143`).
 
 ### IMP-255 Tvar čísla běhu se ověřuje na více místech zvlášť
 - pro: agenti
@@ -510,6 +888,48 @@ Příkaz může ohlásit úspěch, i když se část záznamu nezapsala.
 **`_pfsm_plan_state_repair`'s per-epic reconstruction loop swallows write failures via bare `|| true` at 6 call sites, leaving a silently-incomplete repaired manifest with no signal to the operator.** Confirmed by direct read (`aid-plan-fsm.sh:925,926,938,945,957,959`): `plan_manifest_add_epic`, `plan_manifest_set_epic_status`, and the `lineage:unproven` flip's `plan_manifest_update` call inside the `for eid in "${declared_epics[@]}"` loop, plus the two trailing `plan_state_transition`/`plan_manifest_update` calls after the loop, all discard their exit code. If any one call fails mid-loop (e.g. transient lock contention, disk full, a malformed manifest entry), the loop silently continues to the next declared epic and the command's final `jq -c {...}` output still reports success-shaped JSON with no indication that one or more epics were not actually reconstructed. `--repair` exists specifically as a recovery path for an already-degraded manifest, making silent partial failure here worse than in the normal write path. First identified by this EPIC's own CP3 code-review iteration-1 (finding F5, "non-atomic writes / `|| true` swallowing"), confirmed deliberate/deferred by the PM at the time (iteration-1's full detail is gone from the working evidence dir — gitignored, overwritten by iteration-2 — reconstructed here from iteration-2's "not re-litigated" summary plus direct re-reading of the current code). Fix: track per-epic success/failure through the loop (e.g. accumulate a failed-epics array), surface a non-zero exit and the failed epic list in the final output when any write failed, rather than silently discarding. Effort M.
 
 Ověřeno 26. 12. 2026: ze šesti míst zbyla dvě: `aid-plan-fsm.sh:8724` a `:8726`.
+
+### IMP-280 Starý rozdělaný plán s hotovou částí nejde převést
+- pro: agenti
+- priorita: střední
+- zapsáno: 2026-08-29, majitel
+- stav: čeká
+
+Nové spouštění ho odmítne, i když je část prokazatelně hotová.
+
+#### Pro agenty
+- Oblast: scripts/aid-generation-finalize.sh, aid-auto-pipeline.sh, lib/aid-queue-write.sh · druh: feature · původní priorita: medium · zdroj: PM 2026-08-29 (jiný projekt/ACTA aid-plugin-issues)
+**Návrat k rozdělanému plánu: pojem „fáze už dodaná".** Receipt generování je celoplánový (hotové EPICy se přegenerují), queue-add spadne na EPICu s terminálním statusem, lint chce formality u mergnutých kroků (ACTA #1/#2/#10/#11). Codex: dodaná fáze musí zůstat vázaná na svůj původní artefakt + důkaz, že se její část plánu nezměnila. Samostatný plán, ne rychlý balík. Do té doby zdokumentovat obcházku. Effort L (24–32 h).
+
+Ověřeno 26. 12. 2026: `aid-plan-fsm.sh:9938`; nový přímý běh hotové kroky zachová.
+
+### IMP-610 Chybějící nástroj se při vydání čte jako zapnuto
+- pro: agenti
+- priorita: střední
+- zapsáno: 2026-09-19, agent
+- stav: čeká
+
+Řízení běhu to už ohlásí, rozhodnutí o vydání ne.
+
+#### Pro agenty
+`fsm_check_review_round` a `aid-review-config.sh` čtou přepínače `review_checkpoints.*` přes `yq`; chybějící `yq` se tiše čte jako „zapnuto" (nezávislé čtení P094, minor 2). Chybějící nástroj má selhat nahlas, jako u ostatních preconditions. | 2026-09-19 | P094 Step 12 | open
+  > **HOTOVO P095 Step 7 (2026-09-20):** `fsm_check_review_round` vrací `PRECONDITION FAIL: yq is not installed` (důvod `yq_missing`) před smyčkou, mimo command substitution; registr `review_round_needs_yq`.
+
+Ověřeno 26. 12. 2026: `lib/aid-review-config.sh:68` volaná z `aid-release-policy.sh:365`.
+
+### IMP-613 Vyčerpaný limit druhého modelu se někdy nepozná
+- pro: agenti
+- priorita: střední
+- zapsáno: 2026-09-19, agent
+- stav: čeká
+
+Výslovná hláška už stačí, prázdná odpověď se dál bere jako jiná chyba.
+
+#### Pro agenty
+`aid-review-round.sh dispatch --provider codex` zapíše Codex nad limitem účtu jako `no_file` místo `rate_limited`, takže `collect` roli počítá jako `missing` a kolo je neplatné (P095 CP1, 19. 9. 2026, dvakrát); zástupce CC (P095 Step 3) to řeší jen když se důvod pozná — stderr „Reading additional input from stdin…" bez odpovědi = limit, ne chybějící soubor. | 2026-09-19 | P095 CP1 | open
+  > **HOTOVO P095 Step 3 (2026-09-20):** `aid_codex_probe` se ptá PŘED dispatchem a vyčerpaný limit pozná krátkým `codex exec` (ověřeno živě 20. 9. — vrátilo `rate_limited`), takže se na `no_file` z běhu už nečeká; role dostane `fallback: claude` a odpoví zástup. Zbytek původního bodu (limit, který nastane AŽ během běhu a jehož stderr nesedí na vzor `usage limit|rate.?limit|429`, se pořád zapíše jako `no_file` a kolo je neplatné) je zúžený zbytek, ne původní vada — kdyby se objevil, je to řádek navíc v tom grepu.
+
+Ověřeno 26. 12. 2026: `aid-review-round.sh:848-863`.
 
 ### IMP-691 Nehlídá se, který revizor kontrolu opravdu dělal
 - pro: agenti
@@ -578,7 +998,49 @@ Po každé úpravě skriptu odkazy zastarají.
 #### Pro agenty
 **Procesní mapy života a běhu plánu ukazují na čísla řádků v `aid-plan-fsm.sh` a `pipeline.md`** a zastarají každou úpravou těch souborů (22. 12. 2026 jich bylo přepočítaných 25). Oprava: příkaz, který je přepočítá podle textu řádku, nebo odkaz na funkci místo řádku. Střední.
 
-Ověřeno 26. 12. 2026: v mapách je 19 odkazů na řádky.
+Ověřeno 26. 12. 2026: 19 odkazů v mapě života plánu a 6 v mapě běhu.
+
+### IMP-037 Pravidla automatického režimu jsou na více místech
+- pro: agenti
+- priorita: nízká
+- zapsáno: nevím, agent
+- stav: čeká
+
+Mají vlastní oddíl, ale opakují se i v popisu stavů.
+
+#### Pro agenty
+- Oblast: skills/epic-orchestration.md · druh: refactoring · původní priorita: medium · zdroj: E-20260224-fa01
+**`epic-orchestration.md` at 2100+ lines is growing unwieldy with auto-mode conditionals embedded inline.** The file now contains the full manual-mode protocol plus all 5 auto-mode conditional blocks. Future auto-mode features will continue to grow the file. Fix: extract auto-mode conditional blocks into a dedicated `skills/first-aid-controller.md` referenced from the main file at each decision point with "see first-aid-controller.md for auto-mode behavior", or produce `epic-orchestration-auto.md` as a companion. Sources: step_9_docs (E-20260224-fa01).
+
+Ověřeno 26. 12. 2026: `skills/pipeline.md:580`, `:1226`, `:1599`.
+
+### IMP-038 Chybí postup, když se nepovede zápis do paměti
+- pro: agenti
+- priorita: nízká
+- zapsáno: nevím, agent
+- stav: čeká
+
+Popsaný je jen výpadek hledání.
+
+#### Pro agenty
+- Oblast: skills/auto-escalation.md · druh: feature · původní priorita: low · zdroj: E-20260224-fa01
+**`auto-escalation.md` Qdrant learning (Section 9.3) has no graceful degradation path.** If Qdrant is unavailable, the escalation pattern storage will silently fail without logging a warning or falling back to local evidence files. Other Qdrant integrations (knowledge-acquisition.md) include explicit "if Qdrant unavailable, skip silently and log warning" fallback logic. Fix: add a conditional block to Section 9.3: "If Qdrant unavailable: skip cross-project storage, log warning to stage_log, store pattern summary to local evidence file." Sources: step_4_backend (E-20260224-fa01).
+
+Ověřeno 26. 12. 2026: `skills/memory-mcp.md:107` a `:161`.
+
+### IMP-094 Kontrola plánu nemá zkoušku na dobrém plánu
+- pro: agenti
+- priorita: nízká
+- zapsáno: nevím, agent
+- stav: čeká
+
+Nehlídá se, že u správného plánu nic nenajde.
+
+#### Pro agenty
+- Oblast: scripts/tests/test-cp1-grounding.sh · druh: enhancement · původní priorita: low · zdroj: curator+auditor (E-035-2_2)
+**Smoke test negative-case fixture missing.** `test-cp1-grounding.sh` tests only positive case (broken plan, all 4 sub-checks extract correctly). Add: well-grounded plan fixture that asserts ZERO extraction across all 4 categories (proves no false positives).
+
+Ověřeno 26. 12. 2026: vzor s nulou nálezů v `test-plan-quality-enforcement.sh` není.
 
 ### IMP-095 Skripty nehlídá kontrola shellcheck
 - pro: agenti
@@ -594,6 +1056,20 @@ V automatické kontrole chybí nástroj, který hledá časté chyby ve skriptec
 
 Ověřeno 26. 12. 2026: v CI (`.github/workflows`) shellcheck není.
 
+### IMP-096 U příkladu plánu chybí seznam povolených typů
+- pro: agenti
+- priorita: nízká
+- zapsáno: nevím, agent
+- stav: čeká
+
+Příklad už je správný, chybí odkaz na ostatní hodnoty.
+
+#### Pro agenty
+- Oblast: skills/plan-writing.md · druh: refactoring · původní priorita: low · zdroj: curator (E-036-1_1)
+**Stale `type: plan` example in Frontmatter section.** `### Frontmatter (unchanged)` block at line 92 still shows `type: plan` as the canonical value while `defaults/templates/plan.md` now mandates `type: regular | bug-fix | refactor | docs`. Legacy alias documented in template and CHANGELOG but NOT in plan-writing.md — confusion vector for LLM authors. Fix: update Frontmatter example to `type: regular` and add one-line comment: `# enum: regular | bug-fix | refactor | docs. Legacy 'type: plan' (P001-P035) treated as alias for 'regular'.`
+
+Ověřeno 26. 12. 2026: `skills/plan-writing.md:142`.
+
 ### IMP-097 Příkaz pro plán zná jen jeden typ plánu
 - pro: agenti
 - priorita: nízká
@@ -608,6 +1084,34 @@ Popis příkazu nejmenuje další typy plánu, které šablona už nabízí.
 
 Ověřeno 26. 12. 2026: `commands/aid-plan.md:62` jmenuje jen `type: plan`.
 
+### IMP-098 Zkouška neodhalí neexistující přepínač v plánu
+- pro: agenti
+- priorita: nízká
+- zapsáno: nevím, agent
+- stav: čeká
+
+Případ, který by to prověřil, chybí.
+
+#### Pro agenty
+- Oblast: scripts/tests/test-plan-quality-enforcement.sh · druh: bug · původní priorita: low · zdroj: curator (E-036-1_1)
+**Smoke test layer 1 fixture is self-referential and layer 1c detection path is permanently unreachable.** Layer 1b checks the fixture contains `--state-file` (tautological — hard-coded in heredoc). Layer 1c always SKIPs because `aid-run-gates.sh` actually exposes `--state-file` since v2.18.x (P035 EPIC 1 added it). The drift-detection branch cannot be exercised. Fix: either change fixture to cite a non-existent flag (e.g., `--state-file-path`) so layer 1c finds a real mismatch, or add a comment explicitly noting layer 1 tests documentation presence rather than live interface diff.
+
+Ověřeno 26. 12. 2026: `test-plan-quality-enforcement.sh:107-116`.
+
+### IMP-099 Zkouška nerozliší volání od komentáře
+- pro: agenti
+- priorita: nízká
+- zapsáno: nevím, agent
+- stav: čeká
+
+Pokyn je přesnější než jeho zkouška.
+
+#### Pro agenty
+- Oblast: skills/plan-writing.md · druh: refactoring · původní priorita: low · zdroj: curator (E-036-1_1)
+**Pre-screen heuristic scope clarification missing from #19 block.** The mechanical pre-screen (`grep -cE 'cmd_(transition | ...)'`) matches anywhere in plan text including code-block comments, potentially suppressing #19 activation via a comment like `# we'll cmd_transition later`. The pre-screen is intentionally coarse (LLM Q2/Q3 is the real gate), but the skill file does not state this, leaving readers to assume the match is authoritative. Fix: add one sentence: "False-positive pre-screen activation (e.g., cmd_wrapper appearing in a comment) is acceptable — #19 Q2/Q3 LLM judgment is the authoritative gate, not this mechanical match."
+
+Ověřeno 26. 12. 2026: `skills/plan-writing.md:1038` proti `test-plan-quality-enforcement.sh:149`.
+
 ### IMP-100 Chybí testy krajních případů u závažnosti kontrol
 - pro: agenti
 - priorita: nízká
@@ -621,6 +1125,34 @@ Souběžný zápis a krajní délka jména kontroly nemají test.
 **P038 fixture suite missing concurrent promote-check race and very-long check_name tests.** Current 6 fixtures cover blocking/advisory/force/promote happy-path and promotion-candidates. Missing edge cases: (1) concurrent promote-check writes to same check-severity.yaml (TOCTOU flock race — MEDIUM-1 residual risk noted in CP3 security), (2) check_name at exact regex boundary (e.g., 64-char alphanumeric — ensure validate passes), (3) promote-check on a check not in registry (should exit 1 cleanly). Effort S — 3 new bats fixtures.
 
 Ověřeno 26. 12. 2026: případy v sadě nejsou.
+
+### IMP-101 Seznam závažností neříká, kterých kontrol se týká
+- pro: agenti
+- priorita: nízká
+- zapsáno: nevím, agent
+- stav: čeká
+
+Stačí věta v hlavičce.
+
+#### Pro agenty
+- Oblast: defaults/check-severity.yaml · druh: enhancement · původní priorita: low · zdroj: curator (E-038-1_1)
+**check-severity.yaml registry missing explicit entries for cp2_per_step, cp3_code_review, cp3_security sub-checks.** The compliance.json verifier_outputs sub-object keys (cp2_per_step_dispatched, cp3_code_review_dispatched, cp3_security_dispatched) are not top-level fsm_build_failures targets (only top-level boolean-false checks reach failures[]). But the aggregate key `verifier_outputs.aggregate` can produce `false` at top level via the checks object. The registry does not need these sub-keys today. Document this explicitly in check-severity.yaml header to prevent future contributors from adding them erroneously. Effort S.
+
+Ověřeno 26. 12. 2026: `defaults/check-severity.yaml:1`.
+
+### IMP-103 Pojistka proti ostrým akcím v testech není společná
+- pro: agenti
+- priorita: nízká
+- zapsáno: nevím, agent
+- stav: čeká
+
+Chráněné je jen odesílání upozornění.
+
+#### Pro agenty
+- Oblast: scripts/aid-fsm.sh + future side-effect helpers · druh: enhancement · původní priorita: medium · zdroj: reflection (E-038-1_1) / Q-001
+**Side-effect firewall: generalize `AID_TEST_MODE=1` guard into `aid_is_test_context()` helper.** v2.21.1 Q-001 added single-purpose env-var guard to `try_telegram_alert` to suppress real-world alerts during bats fixtures (~30 alerts fired during P038 dev before fix). That fix is per-helper. Systemic answer: one helper `aid_is_test_context()` that all side-effect functions (Telegram, future mail/Slack/webhook, audit-log writes outside evidence dir, external HTTP) call as their first line. Detection sources: (a) `AID_TEST_MODE` env (explicit opt-in, already wired), (b) `$PWD` inside `mktemp` tmpdir OR inside `.aid-o/work/evidence/` (auto), (c) `execution.yaml notifications.*.enabled: false` (config-driven). Returns 0 → caller short-circuits with `return 0`. Convention enforced via doc comment + grep test in bats suite that every helper matching `try_*_alert|send_*_notification` must call the firewall on line 1. Effort M (~1h impl + 1h test). Anchor: P038 reflection §4C "Co AID nezachytil".
+
+Ověřeno 26. 12. 2026: `lib/aid-alert.sh:70`, jiné vedlejší účinky pojistku nemají.
 
 ### IMP-113 Test chybějícího registru neověřuje cestu ve zprávě
 - pro: agenti
@@ -664,6 +1196,90 @@ Agent v závěru běhu má odkaz na oddíl na konci dlouhého souboru.
 
 Ověřeno 26. 12. 2026: oddíl je dál v `skills/pipeline.md`.
 
+### IMP-163 Chybí zkouška převodu kroku s obrazovkou
+- pro: agenti
+- priorita: nízká
+- zapsáno: nevím, agent
+- stav: čeká
+
+Převod se dnes dělá jinak, zkouška skutečného kroku chybí dál.
+
+#### Pro agenty
+- Oblast: scripts/tests · druh: feature · původní priorita: medium · zdroj: curator (E-056-3_3)
+**No round-trip test for plan.md with existing_ui step through aid-plan-to-epic.sh.** T4 in `test-epic-to-json-regression.sh` tests EPIC-to-JSON; the plan-to-EPIC leg has no coverage. A regression in the awk backtick-stripping at `aid-plan-to-epic.sh:630` would be undetected. Fix: add fixture `plan-to-epic-golden/ui-contract/plan.md` with an existing_ui step (both UI Change Mode and UI Change Contract set); add test T5 asserting the `## Step UI Contracts` section is correctly formed in the EPIC output. Effort M.
+
+Ověřeno 26. 12. 2026: `test-plan-json.bats:125`.
+
+### IMP-165 Čtečce cest chybí zkoušky krajních vstupů
+- pro: agenti
+- priorita: nízká
+- zapsáno: nevím, agent
+- stav: čeká
+
+Funkce už je jen jedna, chybí prázdný a chybný vstup.
+
+#### Pro agenty
+- Oblast: scripts/aid-plan-to-epic.sh, scripts/aid-epic-to-json.sh, scripts/lib/common.sh · druh: refactoring · původní priorita: medium · zdroj: curator (E-058-1_1)
+**`_aid_split_path_entry()` is byte-identical, duplicated in full between `aid-plan-to-epic.sh:518` and `aid-epic-to-json.sh:550`, with zero unit-level test coverage of either copy (only exercised end-to-end via the E-TEST-005 fixture).** The in-code comment says it's duplicated because "aid-epic-to-json.sh does not source that script (only lib/common.sh is shared between the two CLI entry points)" — but both scripts already `source lib/common.sh` for other shared helpers (`extract_section`, `slugify`, `parse_frontmatter`, etc.), so the real blocker was this EPIC's `allowed_paths` not including `lib/common.sh`, not a technical sourcing gap. The risk is concrete, not hypothetical: this same EPIC's CP3 pass caught real drift between two independent parsers of the same block format (`-m1 -F` grep-flag mismatch, fixed in 765aba5) — proof that hand-syncing duplicate parsing logic across these two files does silently drift. Fix: move `_aid_split_path_entry()` into `scripts/lib/common.sh`, update both call sites to use the shared definition, delete both duplicates, and add bats unit coverage for the function directly (malformed entry, empty entry, multi-path `` `a` + `b` `` join, no-backtick fallback) rather than only via the end-to-end fixture. Effort M.
+
+Ověřeno 26. 12. 2026: `lib/aid-scoping.sh:61`.
+
+### IMP-167 Pokyn k přehledu verzí nesedí na repozitář
+- pro: agenti
+- priorita: nízká
+- zapsáno: nevím, agent
+- stav: čeká
+
+Žádá oddíl, který v úvodním souboru není.
+
+#### Pro agenty
+- Oblast: CLAUDE.md, README.md · druh: bug · původní priorita: low · zdroj: curator (E-058-1_1), discovered by qa (step-6)
+**CLAUDE.md's "README Roadmap Update" instruction (`## Roadmap` section, keep 3 most recent versions) doesn't match the actual repo: `README.md` has no `## Roadmap` heading at all — only `## Changelog` — which has never been pruned across 12+ releases.** The documented release-workflow convention and the maintained file have silently diverged. Fix: either rename the CLAUDE.md instruction to match the real `## Changelog` heading name and start pruning it to 3 entries, or add the missing `## Roadmap` section to README.md as originally intended — pick one and make the two agree. Effort S.
+
+Ověřeno 26. 12. 2026: `CONTRIBUTING.md:78` chce `## Roadmap`, README má `## Changelog`.
+
+### IMP-170 Pomocné funkce mají různá jména
+- pro: agenti
+- priorita: nízká
+- zapsáno: nevím, agent
+- stav: čeká
+
+Jen čitelnost.
+
+#### Pro agenty
+- Oblast: scripts/gates/aid-contract-validate.sh · druh: refactoring · původní priorita: low · zdroj: curator (E-058-1_1)
+**Private-helper naming convention is inconsistent between the 3 scripts this EPIC touched: `aid-plan-to-epic.sh`/`aid-epic-to-json.sh` prefix shared/private helpers `_aid_*` (`_aid_split_path_entry`, `_aid_parse_scoping_line`, `_aid_allowed_paths_from_files_json`), while `aid-contract-validate.sh` (new in this EPIC) uses unprefixed names (`_emit_fatal`, `_add_check`, `_ac_block_count`, `_ac_role_bullet_count`, `_ac_fragment_smell`).** All were authored in the same EPIC; the split convention gives a future contributor no signal for which pattern new helpers in either file should follow. Low blast radius to fix — the bats suite (`test-contract-validate.bats`, 573 lines) exercises the gate through its CLI, not by calling these functions by name (0 matches), so renaming is contained to the one file plus one comment in `aid-epic-to-json.sh:751`. Fix: pick one convention (recommend keeping `_aid_*` as the established cross-file namespace) and rename the 5 helpers in `aid-contract-validate.sh` for consistency. Effort S.
+
+Ověřeno 26. 12. 2026: `gates/aid-contract-validate.sh:83` proti `lib/aid-scoping.sh:61`.
+
+### IMP-194 Stejná pomocná funkce je ve dvou skriptech
+- pro: agenti
+- priorita: nízká
+- zapsáno: nevím, agent
+- stav: čeká
+
+Původní chyba je opravená v obou, zbývá sjednotit.
+
+#### Pro agenty
+- Oblast: plugins/aid-orchestrator/scripts/aid-pm-brief.sh, scripts/lib/aid-review-signals.sh, scripts/tests/bats/test-pm-brief.bats · druh: bug · původní priorita: high · zdroj: curator (E-059-2_2), empirically reproduced via direct bash/jq comparison of both implementations (not just code-read)
+**`_is_json()` is independently re-implemented (not shared) in `aid-pm-brief.sh` and has already silently regressed the P026-class empty/whitespace-content bug that `aid-release-policy.sh`'s own copy was fixed for during this SAME EPIC's Step-4 CP2 fix-loop.** Empirically reproduced (bash + jq 1.6, not just read): a whitespace-only `release-decision.json` (non-empty per `[[ -s ]]`, e.g. one blank line) makes `aid-release-policy.sh`'s `_is_json()` correctly return false — its `[[ -n "$(jq -c . "$f")" ]] &&` pre-check catches jq 1.6's quirk of exiting 0 with silently empty output on whitespace-only input — while `aid-pm-brief.sh`'s simpler `_is_json()` (`jq -e . "$f"` alone, no pre-check) wrongly returns true for the identical input. `test-release-policy.bats` has a named regression test for exactly this ("REGRESSION: ... WHITESPACE-ONLY ... jq 1.6 edge case", line 251); `test-pm-brief.bats` has zero coverage of a present-but-unparseable decision file (only tests a fully-missing one). Traced the downstream effect in `build_brief_payload`/`emit_full_brief`: today's specific call chain happens to fail safe (empty capture → `--argjson` parse error → non-zero exit → `write_failed=true` → exit 6 / `pm_brief_status=failed`), so this is not currently a live silent-false-positive — but it is fragile accidental-correctness (one future `2>/dev/null` added anywhere in that chain would remove the safety net), not deliberate handling. This EPIC built `lib/aid-review-signals.sh` (B1) specifically so `aid-fsm.sh` and `aid-release-policy.sh` share one substrate and never diverge on the reporter/simplifier signals — `aid-pm-brief.sh` (Step 6, 2 steps later in the same EPIC) reintroduces exactly the divergence risk B1 was built to eliminate, for a different helper. Fix: move the hardened `_is_json()` (with the `jq -c` pre-check) into `lib/aid-review-signals.sh` as a 3rd shared function, source it from both `aid-release-policy.sh` and `aid-pm-brief.sh`, delete both private copies; add a "REGRESSION: release-decision WHITESPACE-ONLY" test to `test-pm-brief.bats` mirroring the existing `test-release-policy.bats` pattern. Effort S.
+
+Ověřeno 26. 12. 2026: `aid-pm-brief.sh:85` a `aid-release-policy.sh:137`.
+
+### IMP-202 Změny rozsahu se do závěrečné zprávy píšou ručně
+- pro: agenti
+- priorita: nízká
+- zapsáno: nevím, agent
+- stav: čeká
+
+Mohou se rozejít se záznamem běhu.
+
+#### Pro agenty
+- Oblast: evidence/{epic_id}/{run_id}/final_report.md generation convention (Scope Corrections section) vs. timeline.jsonl (authoritative ledger) · druh: bug · původní priorita: medium · zdroj: auditor (E-061-1_6, audit-report.json finding c3-E-061-1_6-3, severity medium, action_owner: pm); auditor (E-061-2_6, audit-report.json finding c3-E-061-2_6-r2-4, severity low, action_owner: pm) + curator (E-061-2_6), same root cause confirmed in a second final_report.md section
+**`final_report.md`'s "Scope Corrections" section is hand-summarized rather than mechanically derived from `timeline.jsonl`, and drifts from it: this EPIC's report claims "5 corrections ... all logged to timeline.jsonl", but `timeline.jsonl` itself contains 6 distinct `plan_json_scope_correction` events (distinct timestamps/hash_before/hash_after), and the mapping is also inexact** — final_report's item 3 ("Step 5→6 boundary: missing test file entry for Step 6") actually blends two separate raw events (one adding `test-aid-init.bats` to Step 5's `allowed_paths` at 02:44:06Z, a second adding BOTH `commands/aid-setup.md` AND `test-aid-init.bats` to Step 6's `allowed_paths` at 02:45:09Z) — the `aid-setup.md` addition from the second event isn't mentioned anywhere in final_report.md's corrections list. Auditor (C3, E-061-1_6) independently re-derived this by grepping `timeline.jsonl` directly rather than trusting the report's own summary. **Scope: prospective process fix only** — no retroactive rewrite of this EPIC's own already-sealed `final_report.md` is proposed here (that stays as the historical record; any retroactive correction is a PM call, which is why the Auditor's `action_owner` on this finding is `pm`). Fix: change the Reporter's generation convention so the Scope Corrections section is built directly from `timeline.jsonl`'s `plan_json_scope_correction` events (one bullet per event, using each event's own `step`/`change_scope` fields) for all FUTURE runs, rather than hand-summarized, so count and per-step attribution always match the authoritative timeline ledger. Effort S. **UPDATE (E-061-2_6, R-E061-2) — same root cause, different section of `final_report.md`:** Auditor (occurrence `c3-E-061-2_6-r2-4`) independently re-derived that `final_report.md`'s **Gates** section (file mtime 06:40:07Z) still cites `bats_fsm 77/77`/`bats_all 518/518`, while the `gates_report.json` that actually gated the GATES→DONE transition (`_generated_at` 07:54:18Z, same HEAD `bffbf88`) reconfirms `78/78`/`519/519` — `final_report.md` was written before the last re-gate cycle (triggered by the CP3 security fix) and never regenerated afterward. Not blocking (underlying gate results independently confirmed correct), but generalizes this entry's root cause beyond just the Scope Corrections section: **any** narrative subsection of `final_report.md` written before a later evidence-pack refresh (re-gate or CP3 re-review) can go stale unless the whole report is regenerated, not just the section that motivated the refresh. Fix scope widened accordingly — the Reporter's regeneration-from-source-of-truth convention should cover the Gates section (from `gates_report.json`) as well as Scope Corrections (from `timeline.jsonl`).
+
+Ověřeno 26. 12. 2026: `skills/pipeline.md:1382`, události `scope_amended`.
+
 ### IMP-222 Kontrola výjimky předává gitu hodnotu bez oddělovače
 - pro: agenti
 - priorita: nízká
@@ -677,6 +1293,20 @@ Pojistka do budoucna, zneužití dnes není známé.
 **Waiver ancestor-check git calls (`cat-file -e`, `merge-base --is-ancestor`) pass the untrusted `head_sha` field from a waiver JSON without an explicit `--` end-of-options separator.** Found during the PM-mandated reopen's CP3 security re-review (post-fix diff `5d18f38..c5587cc`). Currently safe: git rejects `-`-prefixed ref names, and the `cat-file` gate runs before `merge-base`, so a flag-like forged `head_sha` fails the first gate before reaching the second — confirmed via the existing forged-SHA regression test (T16, all-zeros case). No exploit path found; this is defense-in-depth against future refactoring (e.g. gate reordering) rather than a live vulnerability. Fix: add `--` before the revision argument in both git calls, and add one regression case with a flag-like `head_sha` (e.g. `-x` or `--upload-pack=x`, distinct from the existing all-zeros case) to lock in the defense explicitly. Effort S.
 
 Ověřeno 26. 12. 2026: `--` ve volání chybí.
+
+### IMP-235 Závěrečná zpráva nemá úplný seznam padlých bran
+- pro: agenti
+- priorita: nízká
+- zapsáno: 2026-07-15, agent
+- stav: čeká
+
+Nepovinné brány, které neprošly, se v ní můžou ztratit.
+
+#### Pro agenty
+- Oblast: `.aid-o/work/evidence/**/final_report.md` Gates section (reporter / final_report generation) · druh: bug · původní priorita: low · zdroj: auditor (E-065-1_7, audit-report.json finding c3-E-065-1_7-3) + curator (E-065-1_7)
+**This run's `final_report.md` enumerated `ui_calibration_result`, `ui_calibration_signoff`, `targeted_tests` as the failed non-required gates but omitted `plan_diff`, which also failed (`result:fail, required:false`) — the overall `pass` verdict is correct and independently confirmed, but the failed-gate enumeration in the run's headline PASS-claim artifact is incomplete.** Found by this run's C3 Auditor (finding c3-E-065-1_7-3, low). Fix: enumerate ALL failed non-required gates (add `plan_diff`), or state generically "all non-required gates that failed", so the report matches `gates_report.json`. Effort S.
+
+Ověřeno 26. 12. 2026: `commands/aid-run.md:874`, strojový výsledek je úplný.
 
 ### IMP-256 Část skriptu má špatné odsazení
 - pro: agenti
@@ -719,6 +1349,62 @@ Jen čitelnost.
 **Private-helper naming is split within the single new file itself, with no apparent rule distinguishing the two groups.** Confirmed by direct read of every top-level function in the new `lib/aid-plan-manifest.sh` (1048 lines): 6 private helpers use the `_pm_*` prefix (`_pm_warn`, `_pm_validate_plan_id_charset`, `_pm_lock_path`, `_pm_project_id`, `_pm_build_init_json`, `_pm_check_invariants`) while 5 others use the longer `_plan_manifest_*` prefix (`_plan_manifest_require_jq`, `_plan_manifest_project_root`, `_plan_manifest_dir`, `_plan_manifest_validate_file`, `_plan_manifest_atomic_mutate`) for the same kind of private helper in the same file — no naming-scheme split by concern (validation vs I/O vs path-building functions appear in both groups). Same category as the historical IMP-170 fix (`aid-contract-validate.sh`'s unprefixed-vs-`_aid_*` split), authored in this EPIC rather than inherited. Low blast radius: all 11 are private (leading underscore, no external callers per a repo-wide grep of the bare function names outside this file). Fix: pick one convention (recommend the shorter `_pm_*`, matching this file's own public `plan_manifest_*` prefix minus the `manifest_` middle segment) and rename the 5 `_plan_manifest_*` privates for consistency. Effort S.
 
 Ověřeno 26. 12. 2026: dvě předpony jsou tam dál.
+
+### IMP-273 Řádek registru hlídá zrušený příkaz
+- pro: agenti
+- priorita: nízká
+- zapsáno: 2026-07-23, agent
+- stav: čeká
+
+Vedený je jako živý a ukazuje na nesouvisející kód.
+
+#### Pro agenty
+- Oblast: plugins/aid-orchestrator/defaults/enforcement-registry.yaml · druh: refactoring · původní priorita: medium · zdroj: curator (E-064-2_2)
+**Every line-number `source:` ref added by `35a59ed` is stale at `35a59ed`.** Verified at HEAD: `aid-plan-fsm.sh:1282` is `cmd_epic_merge_to_plan() {`, not the `epic_lineage_unproven` gate (`:1415`); `aid-plan-fsm.sh:1231` is a comment about gate accumulation, not the `--expected-plan-sha` guard (`:1362-1368`); `aid-queue-add.sh:529` is a comment about plan_id derivation, not `queue_append_entry` (`:593`). Only `:724` and `:776` are correct. Every in-description ref (`:1250 :1256 :1292 :1335-1337 :1391 :1421 :1478`) also lands on unrelated lines — captured before `936322f` shifted the file by +29 lines, even though the registry commit landed *after* that fix. The durable form already exists in the same commit (`plan_branch_merge_target` uses `(grep: '_queue_entry_merge_target')`). Fix: convert all `<file>:<line>` refs in the new rows and descriptions to the grep-anchored form. Effort S.
+
+Ověřeno 26. 12. 2026: `enforcement-registry.yaml:1522` (`plan_branch_expected_sha_guard`).
+
+### IMP-275 Komentář registru mluví o špatném počtu řádků
+- pro: agenti
+- priorita: nízká
+- zapsáno: 2026-07-23, agent
+- stav: čeká
+
+Ohlašuje tři živé, pod ním jsou čtyři zrušené.
+
+#### Pro agenty
+- Oblast: defaults/enforcement-registry.yaml + skills/pipeline.md + commands/aid-run.md + scripts/aid-auto-pipeline.sh:526 · druh: refactoring · původní priorita: low · zdroj: curator (E-064-2_2)
+**Documentation-hygiene bundle, three independent one-liners.** (1) The registry block comment reads "THREE rows, deliberately split by what is actually WIRED today" and is immediately followed by FOUR rows (`plan_branch_merge_target`, `plan_queue_append_locked`, `plan_queue_entry_block_structure`, `plan_queue_scripted_transitions`); the `totals:` comment in the same commit says FOUR correctly. (2) `pipeline.md` and `aid-run.md` carry `Last Updated: 2026-07-22` but `936322f` (2026-07-23 local) edited both again without bumping — `CLAUDE.md` makes the bump mandatory for every modified skill. (3) `aid-auto-pipeline.sh:526` still records `queue_status: "queued"` in its epics manifest while `aid-queue-add.sh` now writes `status: pending` into the queue — harmless (`queued` stays read-accepted) but the two records of the same fact now disagree in wording. Effort S.
+
+Ověřeno 26. 12. 2026: `enforcement-registry.yaml:1413`.
+
+### IMP-276 Popis přeskočených kroků slibuje víc, než platí
+- pro: agenti
+- priorita: nízká
+- zapsáno: 2026-07-23, agent
+- stav: čeká
+
+Seznam řídí jen záznam, samotné přeskočení má vlastní podmínku.
+
+#### Pro agenty
+- Oblast: plugins/aid-orchestrator/scripts/aid-fsm.sh:3547-3579 · druh: refactoring · původní priorita: medium · zdroj: curator (E-064-2_2)
+**`AID_PLAN_BRANCH_SKIPPED_STAGES` is an SSOT for the telemetry, not for the skip — but its header claims both.** The header states the spy test "never keeps its own copy, so the emitted list can never drift from what the code actually skips". The test binds the array to the `done_advance_plan_branch_mode` TIMELINE EVENT. The actual skipping is three separate guards (`aid-fsm.sh:4032`, `:4241`, `:4284`) and nothing binds the nine names to those guards: a tenth stage added inside the 625-line block at `:4284` would be silently skipped and never listed, and a deleted guard would leave the event still claiming the stage was skipped. For a control whose purpose is "these nine release stages are structurally silenced", the announce-vs-do gap is the one that matters. Fix: soften the claim to what the test proves, or add a test that each array name resolves to a guarded call site (the version consistent with `AID-v3-principles.md` §1). Effort M.
+
+Ověřeno 26. 12. 2026: komentář `aid-fsm.sh:5865` proti podmínce na řádku 6469.
+
+### IMP-279 Návod pro vývojáře popisuje zrušené spouštění plánu
+- pro: agenti
+- priorita: nízká
+- zapsáno: 2026-07-23, agent
+- stav: čeká
+
+Posílá čtenáře do fronty, která už není.
+
+#### Pro agenty
+- Oblast: docs/extending-aid.md · druh: refactoring · původní priorita: medium · zdroj: curator (E-064-2_2)
+**No P064 plan-branch section, while this EPIC added a whole new library plus CLI and changed the gate-profile resolver contract.** `CLAUDE.md` names `docs/extending-aid.md` as the contributor-facing reference for new AID surface, and the file follows that convention with dedicated sections for the C3 bridge (P065), C4 release policy (E9), plan-level closure (IMP-232), the invalidation map and the delivery map. P064 has none, across both phases. Undocumented there: `scripts/lib/aid-queue-write.sh` (new library AND standalone CLI `set-status`/`set-plan`/`claim-next`/`get`/`deps`, the declared single queue writer, with a 0/1/2/3 exit-code contract the controller is instructed to branch on by hand); `gate_profile_resolve`'s new fourth positional and `--floor-file` out-of-band channel including the subshell caveat; `AID_PLAN_BRANCH_SKIPPED_STAGES` and the `_fsm_declared_plan_mode` / `unresolved` contract. `pipeline.md`'s prose is good but it is *operator* documentation — a contributor extending the queue writer or adding a boundary has nowhere to look. Effort M.
+
+Ověřeno 26. 12. 2026: `docs/extending-aid.md:1187`.
 
 ### IMP-282 Brána rozsahu čte soubor, který nikdo nevyrábí
 - pro: agenti
@@ -1002,6 +1688,20 @@ aid-ui-sources.py --fetch-site: adresa se ověří (veřejná, http(s)) a urllib
 
 Ověřeno 26. 12. 2026: `aid-ui-sources.py:505-545` ji při spojení překládá znovu.
 
+### IMP-047 Stavbu dovedností hlídá program jen zčásti
+- pro: agenti
+- priorita: nevím
+- zapsáno: 2026-02-27, agent
+- stav: čeká
+
+Délku a pořadí povinných pravidel nehlídá nic.
+
+#### Pro agenty
+- Oblast: all-skills · druh: enhancement · původní priorita: high · zdroj: brainstorm-audit-2026-02-27 + auditor (E-063-1_1 audit-report.yaml Low finding #12: pipeline.md 1861 / plan-writing.md 1076 / project-scanner.md 1100 / auditor.md 1064 lines, all >800 — corroborating instance of this same systemic finding)
+**Establish and enforce skill file structural rules to prevent context overload.** AID skill files have grown organically without structural discipline, causing lost-in-the-middle and primacy/recency failures. Define and enforce these rules across all skill/command files: (1) MUST Rules at beginning of file (right after TL;DR), never at end; (2) command files must have Critical Rules block before any step; (3) every step in a command must have progress output instruction and self-check checklist; (4) niche/conditional content extracted to sub-skills loaded on-demand; (5) single skill file should not exceed 800 lines; (6) no step should reference rules that are only defined in a different file without inline reinforcement; **(7) sub-skill references MUST be directive, not informational — use "ACTION REQUIRED: READ `skills/file.md`" with explicit conditions, never passive "Full protocol: file" labels (AI treats passive references as context, not instructions); (8) command files that depend on sub-skills MUST include an explicit "Load sub-skills" step with keyword/condition checks and a self-check verifying the files were actually loaded.** Proven in v1.1.0: passive "Full protocol:" references in brainstorming.md were silently ignored; switching to "ACTION REQUIRED: READ" + command-level load step fixed the issue. Apply via comprehensive refactoring EPIC across all 21 skills and 13 commands. Sources: brainstorm-audit-2026-02-27, Fixes #1-#5 applied to aid-brainstorm.md as proof-of-concept, sub-skill loading fix 2026-02-27.
+
+Ověřeno 26. 12. 2026: `aid-lint-skill.sh` hlídá část, `pipeline.md` má přes 1600 řádků.
+
 ### IMP-627 Stav brány se rozhoduje na dvou místech
 - pro: agenti
 - priorita: nevím
@@ -1052,7 +1752,7 @@ Sbírka menších vad z projektů, část už je hotová.
 #### Pro agenty
 **Drobnosti z rozboru hlášení (K12).** `docs/plans/plugin-issues-triage-2026-09-23.md` oddíl K12: kolize čísel souborů (`Create:` existujícího souboru), testy, které krok rozbije, ztracený výsledek kroku po ztrátě kontextu, smazaný test zamaskovaný počtem, `queue.yaml` validita, Stop hook po kartě, krok vyžadující `main` v režimu plánové větve, pre-push hook v projektech, brainstorm bez plánu bez záznamu.
 
-Ověřeno 26. 12. 2026: kolizi souborů hlídá B8, ostatní body jednotlivě neověřeny.
+Ověřeno 26. 12. 2026: kolizi souborů hlídá B8; ostatní body jednotlivě NEOVĚŘENY.
 
 ### IMP-649 Dořešit převzatá hlášení projektů bez rozhodnutí
 - pro: agenti
@@ -1065,7 +1765,7 @@ U převzatých hlášení chybí zapsané rozhodnutí.
 #### Pro agenty
 **Hlášení z projektů označená jen `PŘEVZATO` jsou po P099 znovu otevřená.** Sběrač je vypíše (acta 30+ bodů); roztřídit a zapsat rozhodnutí do souborů projektů.
 
-Ověřeno 26. 12. 2026: značku nese v jednom projektu 57 řádků, v dalších 14 a 16; jednotlivě neověřeno.
+Ověřeno 26. 12. 2026: značku nese v jednom projektu 57 řádků, v dalších 14 a 16; jednotlivá hlášení NEOVĚŘENA.
 
 ### IMP-653 Kontrola plánu má dva falešné poplachy
 - pro: agenti
@@ -1092,6 +1792,32 @@ Dva plány mohou založit migraci se stejným číslem a jiným názvem.
 **Kolize čísel migrací.** B8 (`aid-plan-check.sh:485`) chytí jen stejnou cestu; `0030_jiny.py` proti `0030_vat.py` ne. Oprava: stejná číselná předpona `^[0-9]{3,}_` ve stejné složce = blok (použít `$REPO_FILES`). ACTA #6, skutečný incident. Triáž 24. 9. #13.
 
 Ověřeno 26. 12. 2026: B8 porovnává jen celou cestu.
+
+### IMP-655 Kontrola plánu vrací už hotové kroky
+- pro: agenti
+- priorita: nevím
+- zapsáno: 2026-09-24, agent
+- stav: čeká
+
+U pokračujícího plánu se chtějí nové povinné údaje i u kroků, které jsou dávno sloučené.
+
+#### Pro agenty
+**Readiness lintuje i kroky dodaných fází.** ACTA #1: povinná pole psaní plánu (Reuse check) u kroků, které už jsou v gitu. Oprava: lint umí přeskočit kroky fází, které git prokáže jako dodané (`queue_entry_delivered`, jako P100 krok 5), nikdy podle stavu fronty. Triáž 24. 9. #20.
+
+Ověřeno 26. 12. 2026: `skills/plan-writing.md:1477-1489` to tak dál předepisuje.
+
+### IMP-658 Projekt může chvíli ukazovat na starou verzi AID
+- pro: agenti
+- priorita: nevím
+- zapsáno: 2026-09-24, agent
+- stav: čeká
+
+Cesta se opraví až při startu plánu, ne při otevření sezení.
+
+#### Pro agenty
+**Workspace pinuje mrtvou verzi pluginu.** agents P008 #1. Oprava: SessionStart přepíše `plugin.yaml` `plugin_path` jen když zapsaná cesta neexistuje (ne „když se liší" — dvě session na různých verzích by ji přepisovaly); opravit odstavec vlastníků v `commands/aid-init.md:544`. Triáž 24. 9. #16.
+
+Ověřeno 26. 12. 2026: `aid-plan-fsm.sh:1052` je jediný volající opravy.
 
 ### IMP-661 Domluva bez plánu nezanechá záznam
 - pro: agenti
@@ -1143,7 +1869,20 @@ Má se dívat na kopii běhu. Jen pozoruje, nic neblokuje.
 #### Pro agenty
 **release-policy v režimu EPIC soudí čistotu hlavní kopie** (aid-fsm.sh:6148, bez --tree); jen pozoruje, neblokuje. Oprava jako M1: předat strom běhu. Triáž 24. 9. III M1.
 
-Ověřeno 26. 12. 2026: `aid-fsm.sh:6483` volá bez `--tree`.
+Ověřeno 26. 12. 2026: `aid-fsm.sh:6483` volá bez `--tree`; týká se jen starších běhů po etapách, uzávěr plánu dostává správnou kopii.
+
+### IMP-669 Pokyny žádají profil revize ve špatné chvíli
+- pro: agenti
+- priorita: nevím
+- zapsáno: 2026-09-24, agent
+- stav: čeká
+
+Pokyn ho chce v závěru běhu, vzniká až při uzávěru plánu.
+
+#### Pro agenty
+**Mrtvý pokyn: skills/pipeline.md:1270-1279 říká vyrobit review-profile.json per EPIC**, vzniká ale až na konci plánu. Oprava: pokyn smazat. Triáž 24. 9. III M7.
+
+Ověřeno 26. 12. 2026: `skills/pipeline.md:1383-1388` proti `aid-plan-fsm.sh:8845`.
 
 ### IMP-688 Závěr zahazuje nálezy z jiného repozitáře
 - pro: agenti
@@ -1190,12 +1929,12 @@ Ověřeno 26. 12. 2026: otisk plánu hlídá jen začátek běhu (`aid-plan-fsm.
 - zapsáno: 2026-11-08, agent
 - stav: čeká
 
-Při zátěži trvaly 9,5 minuty, strop je 10.
+Rozpočet hlavních testů je 450 sekund. Jestli ho drží i při zátěži, se neověřilo.
 
 #### Pro agenty
 T1 cesta k merge po 3.16.0 trvala 9,5 min při zátěži 10-15 (souběžný testbed); rozpočet T1 450 s ověří noční deník. Když přetáhne, `aid-test-tier-assign.sh` přesune nejdražší (IMP-711 jádro). (8. 11. 2026)
 
-Ověřeno 26. 12. 2026: rozpočet podle nočních běhů neověřen.
+Ověřeno 26. 12. 2026: NEOVĚŘENO, chce skutečný běh; rozpočet je v `aid-test-tier.sh:70`.
 
 ### IMP-715 Zbytky živého náhledu obrazovek
 - pro: agenti
@@ -1208,25 +1947,18 @@ Hlavně chybí vyzkoušení na skutečné aplikaci.
 #### Pro agenty
 Zbytky 3.17.0 živého náhledu (`docs/plans/2026-11-08-3170-zivy-nahled.md` §Po revizi): doba života proxy (`lifetime.js`), zastavení po `answers`, Tailwind v4 `@source` v kopii, `stop-server.sh --stale` o proxy; NEOVĚŘENO naživo na skutečné aplikaci (HMR přes proxy, přihlášení přes dev API) - ověřit při příštím návrhu obrazovky ve jiný projekt (potřebuje `ui.live` v jeho project.yaml). (8. 11. 2026)
 
-Ověřeno 26. 12. 2026: `lifetime.js` řeší jen companion.
+Ověřeno 26. 12. 2026: NEOVĚŘENO na skutečné aplikaci; `lifetime.js` řeší jen companion.
 
 ## Hotové
 - IMP-001 2026-12-26 Ukázky postupů pro složitější běhy - neplatí, staré příkazy a dovednosti zrušila přestavba z 3. 3. 2026
-- IMP-002 2026-12-26 Uložit doporučení k prostředí do plánu - neplatí, staré příkazy a dovednosti zrušila přestavba z 3. 3. 2026
 - IMP-003 2026-12-26 Pravidla pro kontejnery na jednom místě - neplatí, staré příkazy a dovednosti zrušila přestavba z 3. 3. 2026
-- IMP-004 2026-12-26 Brána na shodu čísla verze - neplatí, staré příkazy a dovednosti zrušila přestavba z 3. 3. 2026
 - IMP-005 2026-12-26 Popis příkazu pro brainstorming bez předkroků - neplatí, staré příkazy a dovednosti zrušila přestavba z 3. 3. 2026
-- IMP-006 2026-12-26 Druhá etapa chytrých postupů - neplatí, staré příkazy a dovednosti zrušila přestavba z 3. 3. 2026
 - IMP-007 2026-12-26 Dva různé popisy přizpůsobení ukázky - neplatí, staré příkazy a dovednosti zrušila přestavba z 3. 3. 2026
 - IMP-008 2026-12-26 Rozdělit dlouhou dovednost pro brainstorming - vyřešeno, ověřeno v kódu
 - IMP-009 2026-12-26 Nastavení přeskočí napojení na chat - neplatí, staré příkazy a dovednosti zrušila přestavba z 3. 3. 2026
-- IMP-011 2026-12-26 Přehled plánu ukazuje málo podrobností - neplatí, staré příkazy a dovednosti zrušila přestavba z 3. 3. 2026
 - IMP-012 2026-12-26 Dělení práce odděluje server a obrazovky - neplatí, staré příkazy a dovednosti zrušila přestavba z 3. 3. 2026
-- IMP-013 2026-12-26 Jemnější dělení kroků - neplatí, staré příkazy a dovednosti zrušila přestavba z 3. 3. 2026
-- IMP-014 2026-12-26 Vyzkoušet oddělené kopie na souběžné práci - neplatí, staré příkazy a dovednosti zrušila přestavba z 3. 3. 2026
-- IMP-015 2026-12-26 Zkouška propojení s pamětí od začátku do konce - neplatí, staré příkazy a dovednosti zrušila přestavba z 3. 3. 2026
 - IMP-016 2026-12-26 Popsat úsporný tvar manifestu - neplatí, staré příkazy a dovednosti zrušila přestavba z 3. 3. 2026
-- IMP-017 2026-12-26 Ověřit oddělené kopie při souběžném běhu - neplatí, staré příkazy a dovednosti zrušila přestavba z 3. 3. 2026
+- IMP-017 2026-12-26 Ověřit oddělené kopie při souběžném běhu - sloučeno s IMP-014, je to stejná zkouška
 - IMP-028 2026-12-26 Zadání agentů bez značek nedůvěryhodného obsahu - neplatí, staré příkazy a dovednosti zrušila přestavba z 3. 3. 2026
 - IMP-029 2026-12-26 Tři zastaralé cesty v pokynech - neplatí, staré příkazy a dovednosti zrušila přestavba z 3. 3. 2026
 - IMP-030 2026-12-26 Odkazy na neexistující šablony - neplatí, staré příkazy a dovednosti zrušila přestavba z 3. 3. 2026
@@ -1234,14 +1966,10 @@ Ověřeno 26. 12. 2026: `lifetime.js` řeší jen companion.
 - IMP-032 2026-12-26 Verze na dvou místech bez kontroly - vyřešeno, ověřeno v kódu
 - IMP-033 2026-12-26 Obnovení přeskočí rozdělanou práci - neplatí, staré příkazy a dovednosti zrušila přestavba z 3. 3. 2026
 - IMP-034 2026-12-26 Dva různé zápisy zákazu přepnutí uživatele - neplatí, staré příkazy a dovednosti zrušila přestavba z 3. 3. 2026
-- IMP-036 2026-12-26 Vydání v automatickém režimu popsané dvakrát - neplatí, staré příkazy a dovednosti zrušila přestavba z 3. 3. 2026
-- IMP-037 2026-12-26 Příliš dlouhý popis řízení běhu - neplatí, staré příkazy a dovednosti zrušila přestavba z 3. 3. 2026
-- IMP-038 2026-12-26 Eskalace bez náhradní cesty při výpadku paměti - neplatí, staré příkazy a dovednosti zrušila přestavba z 3. 3. 2026
 - IMP-039 2026-12-26 Popis eskalace v chatu bez čtvrté volby - neplatí, staré příkazy a dovednosti zrušila přestavba z 3. 3. 2026
 - IMP-040 2026-12-26 Schválení četlo audit, který ještě nevznikl - neplatí, staré příkazy a dovednosti zrušila přestavba z 3. 3. 2026
 - IMP-041 2026-12-26 Nejde poznat, kdo udělil oprávnění - neplatí, staré příkazy a dovednosti zrušila přestavba z 3. 3. 2026
 - IMP-042 2026-12-26 Zákazy příkazů šly obejít pořadím přepínačů - neplatí, staré příkazy a dovednosti zrušila přestavba z 3. 3. 2026
-- IMP-047 2026-12-26 Pravidla pro stavbu dovedností hlídá program - vyřešeno, ověřeno v kódu
 - IMP-048 2026-12-26 Nabídnout rovnou spuštění po přípravě běhu - neplatí, staré příkazy a dovednosti zrušila přestavba z 3. 3. 2026
 - IMP-051 2026-12-26 Selhání zápisu nápadů bez ošetření - neplatí, přehledová aplikace odešla z AID 1. 11. 2026
 - IMP-052 2026-12-26 Úprava nápadu mohla přepsat chráněné údaje - neplatí, přehledová aplikace odešla z AID 1. 11. 2026
@@ -1274,17 +2002,10 @@ Ověřeno 26. 12. 2026: `lifetime.js` řeší jen companion.
 - IMP-082 2026-12-26 Neověřená cesta u souborů běhu - neplatí, přehledová aplikace odešla z AID 1. 11. 2026
 - IMP-083 2026-12-26 Nastavení serveru na třech místech - neplatí, přehledová aplikace odešla z AID 1. 11. 2026
 - IMP-084 2026-12-26 Ručně psaný počet otevřených položek - vyřešeno, ověřeno v kódu
-- IMP-085 2026-12-26 Automatické vyhodnocení dodržování pravidel - vyřešeno, ověřeno v kódu
-- IMP-086 2026-12-26 Otázky při brainstormingu chodí najednou - vyřešeno, ověřeno v kódu
+- IMP-086 2026-12-26 Otázky při brainstormingu chodí najednou - nahrazeno, původní návrh bez otázek předem se nepostavil
 - IMP-087 2026-12-26 Dlouhý plán nešel převést na běh - neplatí, etapy, fronta a tehdejší závěrečná kontrola z AID odešly
 - IMP-088 2026-12-26 Převod odmítal platnou roli - neplatí, etapy, fronta a tehdejší závěrečná kontrola z AID odešly
-- IMP-094 2026-12-26 Zkouška kontroly plánu i na špatném vzorku - vyřešeno, ověřeno v kódu
-- IMP-096 2026-12-26 Zastaralý příklad typu plánu - vyřešeno, ověřeno v kódu
-- IMP-098 2026-12-26 Zkouška, která ověřovala sama sebe - vyřešeno, ověřeno v kódu
-- IMP-099 2026-12-26 Rozsah předběžné kontroly popsaný - vyřešeno, ověřeno v kódu
-- IMP-101 2026-12-26 Chybějící kontroly v seznamu závažností - vyřešeno, ověřeno v kódu
 - IMP-102 2026-12-26 Počítání kritérií zakrylo prázdný soubor - vyřešeno, ověřeno v kódu
-- IMP-103 2026-12-26 Testy neposílají skutečná upozornění - vyřešeno, ověřeno v kódu
 - IMP-104 2026-12-26 Popis sliboval zápis za všech okolností - vyřešeno, ověřeno v kódu
 - IMP-105 2026-12-26 Test vypnutého upozornění, volba už neexistuje - vyřešeno, ověřeno v kódu
 - IMP-106 2026-12-26 Test zprávy o dodávce bez úvodu - vyřešeno, ověřeno v kódu
@@ -1294,7 +2015,6 @@ Ověřeno 26. 12. 2026: `lifetime.js` řeší jen companion.
 - IMP-116 2026-12-26 Nové řádky registru s jiným typem hodnoty - vyřešeno, ověřeno v kódu
 - IMP-117 2026-12-26 Záporný počet stop prošel kontrolou - vyřešeno, ověřeno v kódu
 - IMP-118 2026-12-26 Číslování závěrečných kroků - vyřešeno, ověřeno v kódu
-- IMP-119 2026-12-26 Kontrola plánu četla údaje z textu - vyřešeno, ověřeno v kódu
 - IMP-122 2026-12-26 Dva stavy pro hotový krok - neplatí, přehledová aplikace odešla z AID 1. 11. 2026
 - IMP-125 2026-12-26 Chybějící balíčky aplikace - neplatí, přehledová aplikace odešla z AID 1. 11. 2026
 - IMP-126 2026-12-26 Překlep v číslu verze balíčku - neplatí, přehledová aplikace odešla z AID 1. 11. 2026
@@ -1332,22 +2052,16 @@ Ověřeno 26. 12. 2026: `lifetime.js` řeší jen companion.
 - IMP-159 2026-12-26 Nepovinné pole se bralo jako povinné - neplatí, tehdejší kontrola plánu odešla 18. 9. 2026
 - IMP-160 2026-12-26 Pomalé skládání vazeb - neplatí, tehdejší kontrola plánu odešla 18. 9. 2026
 - IMP-161 2026-12-26 Nepřesná věta o blokování - vyřešeno, ověřeno v kódu
-- IMP-162 2026-12-26 Chybějící varování u změny obrazovky - neplatí, etapy, fronta a tehdejší závěrečná kontrola z AID odešly
-- IMP-163 2026-12-26 Test převodu kroku s obrazovkou - neplatí, etapy, fronta a tehdejší závěrečná kontrola z AID odešly
 - IMP-164 2026-12-26 Kontrola vzhledu bez odkazu na pravidlo - vyřešeno, ověřeno v kódu
-- IMP-165 2026-12-26 Stejná funkce ve dvou převodnících - neplatí, etapy, fronta a tehdejší závěrečná kontrola z AID odešly
 - IMP-166 2026-12-26 Číslo plánu s pomlčkou - neplatí, etapy, fronta a tehdejší závěrečná kontrola z AID odešly
-- IMP-167 2026-12-26 Pokyn k přehledu verzí neseděl na repozitář - vyřešeno, ověřeno v kódu
 - IMP-168 2026-12-26 Kontrola zlomků kritérií měla mezeru - vyřešeno, ověřeno v kódu
 - IMP-169 2026-12-26 Řádek registru bez přesného místa - vyřešeno, ověřeno v kódu
-- IMP-170 2026-12-26 Dvojí jména pomocných funkcí - neplatí, etapy, fronta a tehdejší závěrečná kontrola z AID odešly
 - IMP-171 2026-12-26 Zastaralá čísla řádků u kontrol - neplatí, etapy, fronta a tehdejší závěrečná kontrola z AID odešly
 - IMP-172 2026-12-26 Výpis přihlášení se zapisoval celý - neplatí, etapy, fronta a tehdejší závěrečná kontrola z AID odešly
 - IMP-173 2026-12-26 Popis kontroly sliboval víc, než uměla - neplatí, etapy, fronta a tehdejší závěrečná kontrola z AID odešly
 - IMP-174 2026-12-26 Povinná pole se neověřovala - neplatí, etapy, fronta a tehdejší závěrečná kontrola z AID odešly
 - IMP-175 2026-12-26 Zkušební data bez testu - neplatí, etapy, fronta a tehdejší závěrečná kontrola z AID odešly
 - IMP-176 2026-12-26 Otisky se kontrolovaly jen tvarem - neplatí, etapy, fronta a tehdejší závěrečná kontrola z AID odešly
-- IMP-179 2026-12-26 Změna pokynů agenta platila až v dalším běhu - neplatí, etapy, fronta a tehdejší závěrečná kontrola z AID odešly
 - IMP-180 2026-12-26 Test hledal text, který už neexistoval - neplatí, etapy, fronta a tehdejší závěrečná kontrola z AID odešly
 - IMP-181 2026-12-26 Dva staré pády převodu plánu - neplatí, etapy, fronta a tehdejší závěrečná kontrola z AID odešly
 - IMP-182 2026-12-26 Popis otisku neodpovídal výpočtu - neplatí, etapy, fronta a tehdejší závěrečná kontrola z AID odešly
@@ -1357,19 +2071,14 @@ Ověřeno 26. 12. 2026: `lifetime.js` řeší jen companion.
 - IMP-189 2026-12-26 Větev běhu bez pozdější opravy - vyřešeno, ověřeno v kódu
 - IMP-190 2026-12-26 Závěrečná zpráva s vyřešenými body - neplatí, etapy, fronta a tehdejší závěrečná kontrola z AID odešly
 - IMP-192 2026-12-26 Jedno pravidlo, kam patří zprávy o dodávce - vyřešeno, ověřeno v kódu
-- IMP-193 2026-12-26 Tabulka vstupů slibovala víc, než kontrola blokovala - neplatí, etapy, fronta a tehdejší závěrečná kontrola z AID odešly
-- IMP-194 2026-12-26 Druhá verze stejné funkce v souhrnu - vyřešeno, ověřeno v kódu
 - IMP-195 2026-12-26 Špatný počet tříd odchylek v popisu - neplatí, etapy, fronta a tehdejší závěrečná kontrola z AID odešly
 - IMP-196 2026-12-26 Dvě nezávislé kontroly měly stejný text - neplatí, etapy, fronta a tehdejší závěrečná kontrola z AID odešly
-- IMP-197 2026-12-26 Agent zapsal přímo do hlavní větve - vyřešeno, ověřeno v kódu
 - IMP-198 2026-12-26 Dvakrát použitá čísla v backlogu - vyřešeno, ověřeno v kódu
 - IMP-201 2026-12-26 Kosmetická změna zneplatnila důkazy - vyřešeno, ověřeno v kódu
-- IMP-202 2026-12-26 Ručně psaný souhrn oprav rozsahu - neplatí, etapy, fronta a tehdejší závěrečná kontrola z AID odešly
 - IMP-203 2026-12-26 Poznámka bez konkrétní práce, zamítnuto - vyřešeno, ověřeno v kódu
 - IMP-204 2026-12-26 Výjimka jen pro vysoké riziko - neplatí, etapy, fronta a tehdejší závěrečná kontrola z AID odešly
 - IMP-205 2026-12-26 Pravidla rizika psaná na dvou místech - neplatí, etapy, fronta a tehdejší závěrečná kontrola z AID odešly
-- IMP-206 2026-12-26 Zápis do paměti bez ukázky - neplatí, etapy, fronta a tehdejší závěrečná kontrola z AID odešly
-- IMP-207 2026-12-26 Odkaz na kontrolu z budoucnosti - neplatí, etapy, fronta a tehdejší závěrečná kontrola z AID odešly
+- IMP-207 2026-12-26 Odkaz na kontrolu z budoucnosti - neplatí, týkalo se jedné historické zprávy tehdejšího auditu
 - IMP-208 2026-12-26 Zapomenutý dočasný soubor po chybě - vyřešeno, ověřeno v kódu
 - IMP-209 2026-12-26 Předvídatelné jméno dočasného souboru - vyřešeno, ověřeno v kódu
 - IMP-211 2026-12-26 Odkaz na neexistujícího volajícího - vyřešeno, ověřeno v kódu
@@ -1382,17 +2091,14 @@ Ověřeno 26. 12. 2026: `lifetime.js` řeší jen companion.
 - IMP-218 2026-12-26 Stav etapy se po dokončení neměnil - neplatí, etapy, fronta a tehdejší závěrečná kontrola z AID odešly
 - IMP-219 2026-12-26 Dva různé údaje o čerstvosti - neplatí, etapy, fronta a tehdejší závěrečná kontrola z AID odešly
 - IMP-220 2026-12-26 Počet pokusů o jeden vyšší - vyřešeno, ověřeno v kódu
-- IMP-221 2026-12-26 Pravidelná kontrola celého repozitáře - vyřešeno, ověřeno v kódu
 - IMP-223 2026-12-26 Padající sada bran, 15 z 15 případů prochází - vyřešeno, ověřeno v kódu
-- IMP-224 2026-12-26 Přehled změn bez dvou oprav - vyřešeno, ověřeno v kódu
+- IMP-224 2026-12-26 Přehled změn bez dvou oprav - vyřazeno, přehled změn vydané verze se zpětně nepřepisuje
 - IMP-225 2026-12-26 Kontrola hledala schválení, které nevznikalo - neplatí, etapy, fronta a tehdejší závěrečná kontrola z AID odešly
 - IMP-227 2026-12-26 Rozpor, kolik souborů má kurátor zapsat - neplatí, etapy, fronta a tehdejší závěrečná kontrola z AID odešly
 - IMP-229 2026-12-26 Ručně vedený seznam ploch vydání - neplatí, etapy, fronta a tehdejší závěrečná kontrola z AID odešly
 - IMP-231 2026-12-26 Staré volání v sadě bran, 15 z 15 případů prochází - vyřešeno, ověřeno v kódu
-- IMP-232 2026-12-26 Jednotné uzavření plánu a srovnání starých - vyřešeno, ověřeno v kódu
 - IMP-233 2026-12-26 Kontrola hledala výsledek bran jinde - neplatí, etapy, fronta a tehdejší závěrečná kontrola z AID odešly
 - IMP-234 2026-12-26 Revizor nedostal seznam změněných souborů - neplatí, etapy, fronta a tehdejší závěrečná kontrola z AID odešly
-- IMP-235 2026-12-26 Výčet nepovedených bran nebyl úplný - neplatí, etapy, fronta a tehdejší závěrečná kontrola z AID odešly
 - IMP-236 2026-12-26 Nepodporované podmínky ve schématu odpovědi - neplatí, etapy, fronta a tehdejší závěrečná kontrola z AID odešly
 - IMP-237 2026-12-26 Zkušební data s neplatným vlastníkem - neplatí, etapy, fronta a tehdejší závěrečná kontrola z AID odešly
 - IMP-238 2026-12-26 Jméno modelu se nedalo zjistit z výstupu - neplatí, etapy, fronta a tehdejší závěrečná kontrola z AID odešly
@@ -1404,8 +2110,7 @@ Ověřeno 26. 12. 2026: `lifetime.js` řeší jen companion.
 - IMP-244 2026-12-26 Celkový výsledek zakryl nepovinné brány - vyřešeno, ověřeno v kódu
 - IMP-245 2026-12-26 Zadání neodlišilo povolené čtení repozitáře - neplatí, etapy, fronta a tehdejší závěrečná kontrola z AID odešly
 - IMP-246 2026-12-26 Výsledek vázaný jen v jedné větvi - neplatí, etapy, fronta a tehdejší závěrečná kontrola z AID odešly
-- IMP-248 2026-12-26 Výsledek brány nese otisk její definice - vyřešeno, ověřeno v kódu
-- IMP-249 2026-12-26 Po dokončení nešly obnovit důkazy - vyřešeno, ověřeno v kódu
+- IMP-249 2026-12-26 Po dokončení nešly obnovit důkazy - nahrazeno, nové důkazy dává nový pokus o uzávěr plánu
 - IMP-250 2026-12-26 Souhrn smyčky bez ochrany proti úpravě - neplatí, etapy, fronta a tehdejší závěrečná kontrola z AID odešly
 - IMP-251 2026-12-26 Číslo nálezu podle pořadí - neplatí, etapy, fronta a tehdejší závěrečná kontrola z AID odešly
 - IMP-252 2026-12-26 Poškozený výsledek se odmítal jen náhodou - neplatí, etapy, fronta a tehdejší závěrečná kontrola z AID odešly
@@ -1413,14 +2118,9 @@ Ověřeno 26. 12. 2026: `lifetime.js` řeší jen companion.
 - IMP-270 2026-12-26 Hledání čísla běhu závislé na verzi nástroje - neplatí, etapy, fronta a tehdejší závěrečná kontrola z AID odešly
 - IMP-271 2026-12-26 Třetí způsob čtení režimu plánu - vyřešeno, ověřeno v kódu
 - IMP-272 2026-12-26 Návod četl režim ze špatného místa - vyřešeno, ověřeno v kódu
-- IMP-273 2026-12-26 Čísla řádků v registru, záměrně se nehlídají - vyřešeno, ověřeno v kódu
 - IMP-274 2026-12-26 Odkazy na přesunutý kód - neplatí, etapy, fronta a tehdejší závěrečná kontrola z AID odešly
-- IMP-275 2026-12-26 Tři drobnosti v dokumentaci - neplatí, etapy, fronta a tehdejší závěrečná kontrola z AID odešly
-- IMP-276 2026-12-26 Popis přeskočených kroků sliboval víc - vyřešeno, ověřeno v kódu
 - IMP-277 2026-12-26 Výjimka revize popsaná jen v textu - neplatí, etapy, fronta a tehdejší závěrečná kontrola z AID odešly
 - IMP-278 2026-12-26 Varování neodpovídalo kódu - neplatí, etapy, fronta a tehdejší závěrečná kontrola z AID odešly
-- IMP-279 2026-12-26 Chybějící popis větví plánu - vyřešeno, ověřeno v kódu
-- IMP-280 2026-12-26 Pojem už dodané etapy při návratu k plánu - neplatí, etapy, fronta a tehdejší závěrečná kontrola z AID odešly
 - IMP-281 2026-12-26 Zbytečné kroky, které stály čas - neplatí, etapy, fronta a tehdejší závěrečná kontrola z AID odešly
 - IMP-600 2026-12-26 Řádek registru bez testu - neplatí, etapy, fronta a tehdejší závěrečná kontrola z AID odešly
 - IMP-602 2026-12-26 Tři padající případy noční sady - neplatí, etapy, fronta a tehdejší závěrečná kontrola z AID odešly
@@ -1434,21 +2134,15 @@ Ověřeno 26. 12. 2026: `lifetime.js` řeší jen companion.
 - IMP-634 2026-12-26 Po uzavřeném kole jde potvrdit další opravu - vyřešeno, ověřeno v kódu
 - IMP-637 2026-12-26 Krok smí smazat soubor - vyřešeno, ověřeno v kódu
 - IMP-638 2026-12-26 Plán sloučený jinou cestou jde uzavřít - vyřešeno, ověřeno v kódu
-- IMP-639 2026-12-26 Souběžné celé etapy - neplatí, etapy, fronta a tehdejší závěrečná kontrola z AID odešly
 - IMP-646 2026-12-26 Záznam hooků má strop velikosti - vyřešeno, ověřeno v kódu
 - IMP-647 2026-12-26 Čekání pozná i agenty na pozadí - vyřešeno, ověřeno v kódu
-- IMP-648 2026-12-26 Volba modelu druhého revizora - vyřešeno, ověřeno v kódu
-- IMP-650 2026-12-26 Uzávěr po sobě uklidí kopie a větve - vyřešeno, ověřeno v kódu
-- IMP-655 2026-12-26 Kontrola plánu vracela už dodané etapy - neplatí, etapy, fronta a tehdejší závěrečná kontrola z AID odešly
-- IMP-656 2026-12-26 Krok neznal architekturu plánu - neplatí, etapy, fronta a tehdejší závěrečná kontrola z AID odešly
-- IMP-658 2026-12-26 Projekt neukazuje na smazanou verzi pluginu - vyřešeno, ověřeno v kódu
 - IMP-659 2026-12-26 Čekání pozná agenta puštěného bez přepínače - vyřešeno, ověřeno v kódu
 - IMP-666 2026-12-26 Závěr sám spustí noční testy z plánu - vyřešeno, ověřeno v kódu
-- IMP-669 2026-12-26 Pokyn k vyrobení profilu, který vzniká jinde - neplatí, etapy, fronta a tehdejší závěrečná kontrola z AID odešly
 - IMP-670 2026-12-26 Návrh směrů bez cizího generátoru - vyřešeno, ověřeno v kódu
 - IMP-673 2026-12-26 Zástupce rozhoduje eskalace v automatickém režimu - vyřešeno, ověřeno v kódu
 - IMP-676 2026-12-26 Přestavba etap na milníky - neplatí, etapy, fronta a tehdejší závěrečná kontrola z AID odešly
 - IMP-685 2026-12-26 Kontrola textů nepustí nudný text - vyřešeno, ověřeno v kódu
+- IMP-689 2026-12-26 Potvrzovací kolo čte jen opravu a otevřené nálezy - vyřešeno, celý rozdíl jde do zadání jen v náhradní cestě
 - IMP-701 2026-12-26 Značka v PDF se hledá v čitelném textu - vyřešeno, ověřeno v kódu
 - IMP-706 2026-12-26 Smyčka oprav v závěru má strop pokusů - vyřešeno, ověřeno v kódu
 - IMP-720 2026-12-26 Porovnání AID s prací bez něj, nahradil srovnávací experiment - vyřešeno, ověřeno v kódu (dřív v040-TASK-C)
