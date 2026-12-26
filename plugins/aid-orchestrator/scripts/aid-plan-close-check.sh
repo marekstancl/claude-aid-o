@@ -3,6 +3,7 @@
 #
 # One invokable script for what used to be fixed by hand at a plan close:
 # fsm-state.yaml showing DONE with pending steps, an open carried obligation,
+# a backlog out of the common shape (projects with backlog.format: standard),
 # and (with --plan-branch) the plan-branch close boundary. It passes cleanly
 # or fails loud with a specific reason.
 #
@@ -213,6 +214,43 @@ check6_carried_obligations() {
   done <<< "$open_out"
   [[ "$blockers" -eq 0 ]] && _pass "obligations" "no open release-blocking obligations"
   return 0
+}
+
+# ═══════════════════════════════════════════════════════════════════════
+# Check 7 — the shape of the project's backlog
+# ═══════════════════════════════════════════════════════════════════════
+#
+# The close is the last moment the plan's findings are written to the backlog, so
+# the finished file is read here. Whether the project uses the common shape is
+# said by its settings (project.yaml `backlog.format: standard`), never guessed
+# from the file: a damaged file would look like an unconverted one and pass.
+# Settings that cannot be read block too, for the same reason.
+# ═══════════════════════════════════════════════════════════════════════
+
+check7_backlog_shape() {
+  local cfg=".aid-o/config/project.yaml" file=".aid-o/work/backlog.md" format="" owner="" out rc=0 line
+  if [[ -f "$cfg" ]]; then
+    if ! format="$(yq -r '.backlog.format // ""' "$cfg" 2>/dev/null)" || ! owner="$(yq -r '.backlog.owner // ""' "$cfg" 2>/dev/null)"; then
+      _fail "backlog" "cannot read backlog.format / backlog.owner from ${cfg} — correct the file, then close again"
+      return 0
+    fi
+  fi
+  case "$format" in
+    standard) ;;
+    "") _info "backlog" "the backlog is not in the common shape yet, so its shape is not checked (skills/memory.md, \"Backlog\", says how to convert it)"
+        return 0 ;;
+    *)  _fail "backlog" "unknown backlog.format '${format}' in ${cfg} — the only value is standard"
+        return 0 ;;
+  esac
+  out="$(python3 "${SCRIPT_DIR}/aid-backlog-check.py" --owner "$owner" "$file" 2>&1)" || rc=$?
+  if [[ "$rc" -eq 0 ]]; then
+    _pass "backlog" "${out##*$'\n'}"
+    return 0
+  fi
+  # one FAIL per defect; the notices and the closing count line are not defects
+  while IFS= read -r line; do
+    _fail "backlog" "$line"
+  done < <(grep -v -e ':[0-9]*: notice - ' -e ' · defects [0-9]*$' <<< "$out" || echo "aid-backlog-check.py ended with ${rc} and named nothing")
 }
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -701,6 +739,7 @@ check5_plan_branch_boundary() {
 main() {
   check3_fsm_done_pending
   check6_carried_obligations
+  check7_backlog_shape
   if [[ "$PLAN_BRANCH_MODE" -eq 1 ]]; then
     check5_plan_branch_boundary
   fi

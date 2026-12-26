@@ -233,6 +233,16 @@ JSON
   [ -n "$hook_list" ] && [ "$hook_list" = "$fsm_list" ]
 }
 
+@test "d2: a step's commit that moves a done item from the backlog to its archive passes" {
+  git checkout -q -b task/E-test/main
+  _write_plan
+  _write_state EXECUTE task/E-test/main "" 2
+  _stage .aid-o/work/backlog.md "## Hotové"
+  _stage .aid-o/work/backlog-archiv.md "- IMP-1 2026-01-01 x"
+  run bash "$HOOK"
+  [ "$status" -eq 0 ]
+}
+
 # ─── (e) DONE/release: version whitelist ─────────────────────────────────────
 @test "e: DONE/release passes version files + both CHANGELOGs" {
   git checkout -q -b task/E-test/main

@@ -92,7 +92,7 @@ _aid_emit() {
 # backlog during GATES was refused). The hook cannot load the plugin, so this
 # list exists twice by design: `_FSM_ALWAYS_ALLOWED` in scripts/aid-fsm.sh is
 # the other copy, and test-commit-guard.bats keeps the two equal.
-_AID_ALWAYS_ALLOWED=(".aid-o/work/backlog.md" ".aid-o/work/aid-plugin-issues.md" "docs/plans/BACKLOG.md")
+_AID_ALWAYS_ALLOWED=(".aid-o/work/backlog.md" ".aid-o/work/backlog-archiv.md" ".aid-o/work/aid-plugin-issues.md" "docs/plans/BACKLOG.md")
 
 # _aid_path_covers <pattern> <path> — THE scope rule: an exact path, a glob, or a directory (with or without a
 # trailing /) covering what is under it. Two copies by design (the hook cannot load the plugin):

@@ -97,6 +97,15 @@ _norm_counter() {
   [ "$output" = "IMP-665" ]
 }
 
+@test "alloc imp-id: a number that only the archive still names is not handed out again" {
+  _mk_repo "$TEST_TMPDIR/repo"
+  mkdir -p "$TEST_TMPDIR/repo/.aid-o/work"
+  printf '## Hotové\n- IMP-012 2026-12-01 x\n' > "$TEST_TMPDIR/repo/.aid-o/work/backlog.md"
+  printf -- '- IMP-040 2026-01-01 y\n' > "$TEST_TMPDIR/repo/.aid-o/work/backlog-archiv.md"
+  run bash -c "cd '$TEST_TMPDIR/repo' && '$FSM' alloc imp-id 2>/dev/null" 3>&-
+  [ "$status" -eq 0 ]; [ "$output" = "IMP-041" ]
+}
+
 @test "alloc imp-id on a hand-edited counter whose last line has no newline keeps both lines intact" {
   _mk_repo "$TEST_TMPDIR/repo"
   printf 'plan: 74\nepic: 12' > "$TEST_TMPDIR/repo/.aid-o/config/counter.yaml"

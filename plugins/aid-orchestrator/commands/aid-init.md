@@ -63,7 +63,7 @@ when a condition holds).
     orchestration.yaml    # the project's step cap: dispatch.max_parallel: 3 (see /aid-setup parallel)
   work/
     active.md             # GENERATED stream index (never hand-written)
-    backlog.md            # improvement backlog (categorized sections)
+    backlog.md            # the project's backlog (Chci přidat / K opravě / Hotové, see skills/memory.md)
     timeline.jsonl        # empty — first event written by /aid-run
   plans/                  # empty directory (for P-NNN plan files)
   tasks/                  # empty directory (for EPIC task files, formerly 02-epics/)
@@ -467,6 +467,11 @@ initialized_at: "{ISO 8601}"
 ui:
   responsive: true             # P087 — desktop AND mobile are owed by every UI proposal/check; false = desktop only
 
+# The backlog's shape: with `standard`, plan-close refuses a backlog.md out of the shape in skills/memory.md
+backlog:
+  format: standard
+  # owner: Jana                # the owner's name, accepted in an item's `pro:` beside `majitel`
+
 # Standards profile — selected during /aid-init
 standards:
   active: general              # general | vulcan | none
@@ -478,7 +483,7 @@ standards:
 
 **Ownership — `project.yaml`:** created here from auto-detection; subsequent changes are owned by
 `/aid-setup` (module `scan` / `skills/setup/project-scan.md`) — `/aid-init` re-runs never rewrite
-it. That module has ONE delegated writer: `agents/project-scanner.md`, which writes `project.yaml`
+it (the one addition: the `backlog:` key, when init creates the missing `backlog.md`, see its template). That module has ONE delegated writer: `agents/project-scanner.md`, which writes `project.yaml`
 in Quick Scan (Mode A, triggered by `/aid-setup`) and extends it in Deep Analysis (Mode B,
 Orchestrator-triggered post-milestone). Mode B is delegated writing under the same setup ownership,
 not a third independent owner: it may only extend the profile's auto-detected sections. The
@@ -549,22 +554,20 @@ hand-written progress notes.
 ### backlog.md template
 
 ```markdown
-# AID Backlog
+# Backlog
 
-_Source: user | agent | review | audit_
+## Chci přidat
 
-## Bugs
-| ID | Priority | Source | Summary |
-|----|----------|--------|---------|
+## K opravě
 
-## Features
-| ID | Priority | Source | Summary |
-|----|----------|--------|---------|
-
-## Tech Debt
-| ID | Priority | Source | Summary |
-|----|----------|--------|---------|
+## Hotové
 ```
+
+The headings are Czech in every project: they are the format, not a translation. The shape of an item is
+in `skills/memory.md`, "Backlog". The file and the setting `backlog.format: standard` in `project.yaml`
+belong together: when init creates a missing `backlog.md` beside an existing `project.yaml` without a
+`backlog:` key, append the key too. An existing `backlog.md` is never rewritten, and a project whose file
+is not converted does not get the key.
 
 ## Plugin Discovery
 
@@ -965,4 +968,4 @@ creates nor releases a plan branch. Reinstall the Git hooks after upgrading
 (`/aid-init`) so the commit-scope and pre-push guards match the new model.
 
 
-**Last Updated:** 2026-09-21
+**Last Updated:** 2026-12-26

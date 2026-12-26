@@ -70,7 +70,7 @@ Plan and EPIC IDs are allocated ONLY through the locked allocator subcommand:
 ```bash
 new_plan_id=$(bash {plugin_path}/scripts/aid-fsm.sh alloc plan-id)   # prints e.g. P075
 new_epic_id=$(bash {plugin_path}/scripts/aid-fsm.sh alloc epic-id)   # prints e.g. E-001
-new_imp_id=$(bash {plugin_path}/scripts/aid-fsm.sh alloc imp-id)     # prints e.g. IMP-664 (a backlog row)
+new_imp_id=$(bash {plugin_path}/scripts/aid-fsm.sh alloc imp-id)     # prints e.g. IMP-664 (a backlog item, `pro: agenti`)
 ```
 
 The allocator takes `counter.yaml.lock` (sidecar flock, 5s timeout, fail closed),
@@ -167,7 +167,7 @@ Loop:
 
 1. [ ] Write `fsm-state.yaml`: `state: DONE`
 2. [ ] Append to `timeline.jsonl`: `{"eventType": "fsm_transition", "state": "DONE"}`
-3. [ ] Deferred findings recorded (`aid_obligation_add`, or a backlog row)
+3. [ ] Deferred findings recorded (`aid_obligation_add`, or a backlog item with `pro: agenti`, shape in `skills/memory.md`)
 4. [ ] `active.md` refreshes automatically at the done-advance boundary — do not hand-edit it
 
 ### Phase 3: Run-End Protocol
@@ -277,7 +277,7 @@ For `.aid-o/` workspace layout, see `commands/aid-init.md`.
 
 ---
 
-**Last Updated:** 2026-09-20
+**Last Updated:** 2026-12-26
 
 ## Plan-boundary note
 

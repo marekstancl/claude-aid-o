@@ -32,11 +32,71 @@ To get recent events:
 
 ## Backlog
 Read: `.aid-o/work/backlog.md`
-Written by: the controller, one `IMP-{NNN}` row per deferred item; the number
-comes from `bash {plugin_path}/scripts/aid-fsm.sh alloc imp-id` (locked; two
-sessions picking numbers by hand collided three times).
-Format: sections for Bugs / Features / Refactoring / Performance, each with
-  IMP-{NNN} entries (status: pending|implementing|implemented|deferred).
+Written by: the controller, one item per deferred thing; the number comes from
+`bash {plugin_path}/scripts/aid-fsm.sh alloc imp-id` (locked; two sessions
+picking numbers by hand collided three times) and is never changed or used again.
+
+**Which shape.** `.aid-o/config/project.yaml` → `backlog.format: standard` means the
+shape below. Without the key the project is not converted: keep writing in the
+shape its file already has (docs in the project may name another file).
+
+```markdown
+# Backlog
+
+## Chci přidat
+
+### IMP-731 Připomínka den předem
+- pro: majitel
+- priorita: nízká
+- zapsáno: 2026-12-22, Jana
+- stav: čeká
+
+Aplikace večer předem řekne, co připravit.
+
+#### Pro agenty
+Technical detail, files, estimate, links. Any length.
+
+## K opravě
+
+### IMP-732 Uložení formuláře spadne na prázdném poli
+- pro: agenti
+- priorita: střední
+- zapsáno: 2026-12-23, AID P041
+- stav: čeká
+
+#### Pro agenty
+`src/form.ts:88`, found by the plan's review.
+
+## Hotové
+- IMP-700 2026-12-20 Export umí i prázdný seznam
+```
+
+- **Sections:** exactly these three. `Chci přidat` = something the application
+  should get; `K opravě` = something that does not work, is slow or needs cleaning up.
+- **Title:** at most 60 characters, plain language, no code, commit or file name.
+- **Fields, all four required:** `pro` = `agenti`, `majitel` or the name in
+  `backlog.owner`; `priorita` = `vysoká` / `střední` / `nízká` / `nevím`; `zapsáno` =
+  `YYYY-MM-DD, who` (unknown: `nevím`); `stav` = `čeká` / `u Šéfa U<number>` /
+  `odloženo do YYYY-MM-DD` / `odloženo: <condition>`. What is not known is `nevím`,
+  never invented.
+- **What a run finds is `pro: agenti`**, technical text under `#### Pro agenty`.
+  `pro: majitel` only when the owner asked for it or it touches what a user sees,
+  money, data or security; such an item needs one plain sentence under its fields,
+  without code, paths, commits or numbers of plans and tasks.
+- **A plan takes an item:** `stav` stays `čeká`; write the plan's number under its
+  `#### Pro agenty`.
+- **A delivered item** moves under `## Hotové` in the commit that delivers it, or at
+  the plan's close, as one line `- IMP-731 YYYY-MM-DD sentence`; its detail stays in
+  git. Lines older than 90 days move to `.aid-o/work/backlog-archiv.md`.
+- **After every change:** `python3 {plugin_path}/scripts/aid-backlog-check.py --owner "<backlog.owner>" .aid-o/work/backlog.md`
+  (without `--owner` when the key is not set). `plan-close` runs the same check and
+  refuses a file with a defect, naming its lines.
+
+**Converting an old backlog:** Features → `Chci přidat`; Bugs, Performance,
+Refactoring and Tech Debt → `K opravě`; implemented → `Hotové`. An unknown priority,
+date or author is `nevím`, an item nobody clearly wants for the owner is `pro: agenti`,
+and the old text goes under `#### Pro agenty`. The number of items before and after
+must match. When the check passes, set `backlog.format: standard`.
 
 ## Quick Logs (FAST MODE)
 Location: `.aid-o/work/quick/Q-NNN.md`
@@ -72,7 +132,7 @@ If `integrations.yaml → memory.cross_project.enabled: true`:
 - ALWAYS read project.yaml + active.md at run start (mandatory)
 - NEVER write to active.md (generated index — refreshed at lifecycle boundaries)
 - NEVER write to project.yaml (read-only, auto-generated)
-- NEVER delete entries from backlog.md
+- NEVER delete entries from backlog.md — a delivered one moves under `## Hotové`, after 90 days to `backlog-archiv.md`
 - Qdrant is optional — all workflows work without it
 
-**Last Updated:** 2026-09-20
+**Last Updated:** 2026-12-26

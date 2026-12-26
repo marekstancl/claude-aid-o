@@ -6,7 +6,7 @@ user_invocable: false
 
 # Communication — Decision Cards and Output Products
 
-**Last Updated:** 2026-09-21
+**Last Updated:** 2026-12-26
 
 Every message AID leaves the PM with at a boundary is one of four small cards:
 outcome first, plain language, one recommended action. This file defines those
@@ -53,7 +53,7 @@ recomputed or estimated: `Cena běhu: <usd> USD, <rounds> kol, <attempts> pokus�
 <n> kol, kritik <usd|neznámá>)`; a figure the producer could not count reads
 `nezměřeno`.
 When decide prints `FOLLOW-UPS: N` (AID 3.12.0), the card names the count in `Změnilo se` or `Další krok` and
-the controller writes each one into the project's backlog first.
+the controller writes each one into the project's backlog first (shape: `skills/memory.md`, "Backlog").
 
 **2. Decision required.**
 
@@ -142,4 +142,4 @@ their own (`none <page>`). When the PM asks for one ("pošli mi stránku plánu"
 - `scripts/lib/aid-artifact-render.sh` — artifact body skeleton.
 - `scripts/tests/test-communication-wiring.sh` — wiring guard for this file.
 
-**Last Updated:** 2026-09-21
+**Last Updated:** 2026-12-26

@@ -217,7 +217,7 @@ enforcements:
   - {id: stage_log_unknown_fn, type: 4, source: "scripts/lib/aid-stage-log.sh:78", instruction: n/a, severity: advisory, surface: internal-guard, status: active, verdict: unmapped, description: "stage-log CLI unknown function → non-zero exit — untested since P094 removed the suite that covered it"}
   - {id: run_id_alloc_no_rollback, type: 4, source: "skills/run-management.md:62", instruction: "skills/run-management.md:62", severity: advisory, surface: llm-facing, status: active, verdict: unmapped, description: "ID allocation increments counter immediately, never rolls back"}
   - {id: run_file_location_invariant, type: 4, source: "skills/run-management.md:42", instruction: "skills/run-management.md:42", severity: advisory, surface: llm-facing, status: active, verdict: unmapped, description: "never save run files into .aid-o/ root; never mix locations"}
-  - {id: memory_write_protection, type: 4, source: "skills/memory.md:64", instruction: "skills/memory.md:64", severity: advisory, surface: llm-facing, status: active, verdict: unmapped, description: "never write project.yaml (read-only); never delete backlog entries"}
+  - {id: memory_write_protection, type: 4, source: "skills/memory.md:134", instruction: "skills/memory.md:134", severity: advisory, surface: llm-facing, status: active, verdict: unmapped, description: "never write project.yaml (read-only); never delete backlog entries"}
   - {id: planner_parallel_conflict, type: 4, source: "skills/planner.md:172", instruction: "skills/planner.md:172", severity: advisory, surface: llm-facing, status: active, verdict: unmapped, description: "parallel-group file conflict → forced sequential; waves 5+ split to 4"}
   - {id: knowledge_base_write_protect, type: 4, source: "defaults/templates/knowledge-base.yaml:10", instruction: "defaults/templates/knowledge-base.yaml:10", severity: advisory, surface: llm-facing, status: dead, verdict: UNREACHABLE, description: "AI-managed, do not edit manually (only aid-setup/aid-research mutate) (P080 Step 4: DEAD — the knowledge-base template was deleted together with the knowledge/Context7 layer; there is no file to write-protect and no writer left to protect it from.)"}
   # ── Type 5: Pre-filter-regex ───────────────────────────────────────────────
@@ -2702,6 +2702,17 @@ enforcements:
     replacement_guard: none (no task branches and no chained EPICs; a plan is one run on plan/<id>)
     verdict: ALIGNED
     description: 'RETIRED by P114 Step 7: the EPIC path was removed in 3.0.0; no task branches and no chained EPICs; a plan is one run on plan/<id>.'
+  - id: backlog_shape_at_close
+    type: 1
+    source: "scripts/aid-plan-close-check.sh:check7_backlog_shape running scripts/aid-backlog-check.py"
+    instruction: "skills/memory.md (grep: 'Which shape.')"
+    severity: blocking
+    surface: llm-facing
+    status: active
+    verdict: ALIGNED
+    description: "3.20.0: plan-close reads the finished backlog.md and refuses it while a line is out of the common shape (three sections, four fields, a plain title, no number twice or again after archiving). Only a project whose project.yaml says backlog.format: standard is checked; one without the key gets one INFO line and closes. The setting decides, never the file's headings: a damaged file would look like an unconverted one. Settings that cannot be read, an unknown value and a missing file refuse too. An administrative close prints the defects and goes on, as with every other finding of the check."
+    recovery: "Correct the lines the FAIL [backlog] rows name and run plan-close again; --force waives it with the reason recorded."
+    test: "scripts/tests/bats/test-aid-backlog-check.bats"
   - id: files_bullet_silent_drop
     type: 6
     source: "scripts/lib/aid-scoping.sh:_AID_FILES_VERB_RE / _aid_classify_files_bullet + scripts/aid-plan-lint.sh"
@@ -3736,7 +3747,7 @@ enforcements:
     surface: internal-guard
     status: active
     verdict: ALIGNED
-    description: "P100 Step 4: the backlog (.aid-o/work/backlog.md, docs/plans/BACKLOG.md) and the plugin-issues file are committable in EXECUTE, GATES and DONE/review; the same list sits in aid-fsm.sh (_FSM_ALWAYS_ALLOWED) for the commit-scope companion, and a test keeps the two equal."
+    description: "P100 Step 4: the backlog (.aid-o/work/backlog.md, its archive backlog-archiv.md since 3.20.0, docs/plans/BACKLOG.md) and the plugin-issues file are committable in EXECUTE, GATES and DONE/review; the same list sits in aid-fsm.sh (_FSM_ALWAYS_ALLOWED) for the commit-scope companion, and a test keeps the two equal."
     recovery: "n/a — a widening, not a refusal."
     test: "scripts/tests/bats/test-commit-guard.bats (grep: 'only the backlog')"
   - id: dispatch_declared_deletion
@@ -3845,7 +3856,7 @@ enforcements:
     surface: internal-guard
     status: active
     verdict: ALIGNED
-    description: "2.107.0: backlog numbers (IMP-NNN) come from aid-fsm.sh alloc imp-id under the counter.yaml lock, after the highest IMP the backlog already names (a counter without an imp: line starts there); two sessions picking numbers by hand collided three times in September 2026. plan-check B6 no longer checks IMP ids and matches whole ids only."
+    description: "2.107.0: backlog numbers (IMP-NNN) come from aid-fsm.sh alloc imp-id under the counter.yaml lock, after the highest IMP the backlog or its archive backlog-archiv.md (3.20.0) already names (a counter without an imp: line starts there); two sessions picking numbers by hand collided three times in September 2026. plan-check B6 no longer checks IMP ids and matches whole ids only."
     recovery: "bash scripts/aid-fsm.sh alloc imp-id"
     test: "scripts/tests/bats/test-alloc-lock.bats (grep: 'alloc imp-id')"
   - id: plan_final_clean_tree

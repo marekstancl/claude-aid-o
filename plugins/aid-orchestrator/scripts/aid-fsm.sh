@@ -5542,7 +5542,7 @@ cmd_rebase_plan() {
 # Files whose only purpose is to receive findings, in scope in every state (the
 # commit-scope companion below). The pre-commit hook (defaults/hooks/pre-commit,
 # `_AID_ALWAYS_ALLOWED`) holds the same list; test-commit-guard.bats keeps them equal.
-_FSM_ALWAYS_ALLOWED=(".aid-o/work/backlog.md" ".aid-o/work/aid-plugin-issues.md" "docs/plans/BACKLOG.md")
+_FSM_ALWAYS_ALLOWED=(".aid-o/work/backlog.md" ".aid-o/work/backlog-archiv.md" ".aid-o/work/aid-plugin-issues.md" "docs/plans/BACKLOG.md")
 
 # ─── Scope amendment (PM-approved extra paths, mid-step) ─────────────────
 # Three guards read a step's scope: the pre-commit hook (plan.json, live), the
@@ -7090,13 +7090,14 @@ imp: 0
   fi
   if [[ "$kind" == imp-id ]]; then
     # IMP numbers live in the backlog's text, not in file names: never hand out
-    # one at or below the highest the backlog already names (hand-picked
+    # one at or below the highest the backlog or its archive already names (hand-picked
     # numbers collided three times in September 2026).
     local _hi
-    _hi="$(grep -rhoE 'IMP-[0-9]+' "${root}/.aid-o/work/backlog.md" "${root}/.aid-o/work/backlog" 2>/dev/null \
+    _hi="$(grep -rhoE 'IMP-[0-9]+' "${root}/.aid-o/work/backlog.md" "${root}/.aid-o/work/backlog-archiv.md" \
+                "${root}/.aid-o/work/backlog" 2>/dev/null \
            | sed 's/IMP-//; s/^0*//' | sort -n | tail -1 || true)"   # no backlog/ dir is not an error
     if [[ -n "$_hi" ]] && (( _hi >= next )); then
-      echo "NOTE: alloc imp-id: the backlog already names IMP-${_hi}; continuing after it" >&2
+      echo "NOTE: alloc imp-id: the backlog (or its archive) already names IMP-${_hi}; continuing after it" >&2
       next=$((_hi + 1))
     fi
   fi

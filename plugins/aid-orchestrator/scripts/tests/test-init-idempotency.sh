@@ -48,7 +48,9 @@
 #     `config/permissions.yaml`, `config/plugin.yaml`, `work/active.md`,
 #     `work/backlog.md`) have no generator to replay. The harness writes
 #     placeholder content for them, so it covers their PRESENCE in the manifest
-#     and their never-overwritten behaviour — never their CONTENT.
+#     and their never-overwritten behaviour — never their CONTENT. The one
+#     exception is `backlog.md`: its body is taken from the document's template
+#     and C9 runs the shipped shape check over it.
 #   * Stack auto-detection breadth, the PM-facing prompts, the memory deep
 #     scan, and the v1→v2 upgrade flow are all out of scope here.
 #
@@ -73,6 +75,8 @@
 #   C7  A corrupted marker block (START without END) is refused, naming the file.
 #   C8  Declined `gate_profiles` upgrade leaves the tree byte-identical
 #       (`diff -r` empty).
+#   C9  The backlog.md template passes aid-backlog-check.py, and the project.yaml
+#       template declares that shape, so plan-close checks a new project.
 #
 # ── ROOTS CONTRACT ──────────────────────────────────────────────────────────
 # Every replay runs under `cd <fixture>` with `AID_PROJECT_ROOT` and `HOME`
@@ -243,6 +247,11 @@ install_hook() {
   return 0
 }
 
+# doc_template <file> — the body of the "### <file> template" block of aid-init.md.
+doc_template() {
+  awk -v h="### $1 template" '$0 == h {on = 1; next} on && /^```/ {if (f) exit; f = 1; next} on && f {print}' "$INIT_DOC"
+}
+
 # replay_init <fixture_dir>
 #   Runs init's scripted substrate against the fixture. Every write is
 #   never-overwrite, matching init's documented contract.
@@ -272,7 +281,7 @@ replay_init() {
     [[ -f ".aid-o/config/permissions.yaml" ]] || printf 'autonomous_mode: false\n'      > ".aid-o/config/permissions.yaml"
     [[ -f ".aid-o/config/plugin.yaml" ]]      || printf 'plugin_path: %s\n' "$PLUGIN_DIR" > ".aid-o/config/plugin.yaml"
     [[ -f ".aid-o/work/active.md" ]]          || printf '# Active\n'                    > ".aid-o/work/active.md"
-    [[ -f ".aid-o/work/backlog.md" ]]         || printf '# Backlog\n'                   > ".aid-o/work/backlog.md"
+    [[ -f ".aid-o/work/backlog.md" ]]         || doc_template backlog.md               > ".aid-o/work/backlog.md"
     # counter.yaml joined the product in v2.89.2: without it a brand-new
     # workspace could not allocate its first plan id, and the allocator's
     # refusal pointed the PM back at the command that had just run. Seeded at 0,
@@ -670,6 +679,20 @@ $d"
   fi
 }
 
+test_c9_backlog_template_in_shape() {
+  local fx out; fx="$(new_fixture c9)"
+  replay_init "$fx" >/dev/null || { _fail "C9 — replay failed"; return; }
+  if ! out="$(python3 "$PLUGIN_DIR/scripts/aid-backlog-check.py" "$fx/.aid-o/work/backlog.md" 2>&1)"; then
+    _fail "C9 — the backlog.md template is out of the shape plan-close checks: $out"
+    return
+  fi
+  if [[ "$(doc_template project.yaml | yq -r '.backlog.format')" != standard ]]; then
+    _fail "C9 — the project.yaml template does not declare backlog.format: standard, so a new project's backlog is never checked"
+    return
+  fi
+  _pass "C9 — a new project's backlog is in the common shape and its settings say so"
+}
+
 # ---------------------------------------------------------------------------
 # Run
 # ---------------------------------------------------------------------------
@@ -681,6 +704,7 @@ test_c5_gitignore_backfill
 test_c6_hook_marker_idempotency
 test_c7_corrupt_marker_refused
 test_c8_declined_upgrade
+test_c9_backlog_template_in_shape
 
 total=$((PASS + FAIL))
 echo ""

@@ -1023,7 +1023,7 @@ Bracket the CP7 fixer as the step fixer: `aid-emit-dispatch.sh start --focus fix
    brief points as in a full round. On collect a NEW finding that is not a blocker, not the brief's
    (`final_criteria`, `zadani.md:*`, the plan file) and whose first citation is no line the fix added becomes
    `follow_up`: it does not block the close and is listed in `evidence/<plan>/follow-ups.jsonl`. `decide` prints
-   `FOLLOW-UPS: N`; write each into the project's backlog and name the count in the close message.
+   `FOLLOW-UPS: N`; write each into the project's backlog (shape: `skills/memory.md`, "Backlog") and name the count in the close message.
 3. `gates` (unchanged gates are copied), `produce`, the round, `decide`.
 
 **Closing is not development** (P010, agents: twelve attempts, four of the last
@@ -1040,7 +1040,7 @@ findings written by the fixes). Three rules, and one number to watch:
   prints `closing: attempt N, M min since the first freeze, findings on lines
   written during the closing: R …` (`measurement.json` `closing`). When R is
   above zero for the third attempt in a row, do not fix: write the open
-  findings to the backlog and show the PM a **Decision** card — close with the
+  findings to the backlog (shape: `skills/memory.md`, "Backlog") and show the PM a **Decision** card — close with the
   findings disputed and recorded / one more attempt / defer the plan. This is a
   rule for you; since 3.16.0 the plugin also stops on its own: past four attempts
   (`closing.max_attempts` in the project's `execution.yaml`) `freeze` refuses (`closing_attempts_exhausted`, class
@@ -1073,6 +1073,12 @@ attempt's directory and prints the path), then
 `plan-merge-to-main … --no-release "<his words>"` — no tag, the merge commit records `No-Release: <his words>`,
 `no-release.json` holds them and `plan-close` needs no tag; not with `--push` (the release guard keeps unreleased
 work off the remote — it is pushed with the release that tags it) and not in an `--auto` run (the PM's answer).
+
+**The backlog before `plan-close`.** Write what the close left (`FOLLOW-UPS`, deferred findings) and move the
+items this plan delivered under `## Hotové`; only then run `plan-close`. In a project with
+`backlog.format: standard` it reads the finished file and refuses it while a line is out of shape
+(`FAIL [backlog] <file>:<line>: …`): correct those lines and run it again. A project not converted yet gets one
+INFO line and closes.
 
 **The close cleans up.** `plan-close` removes the plan's own worktree, the step
 trees and `step/*` branches its merge contains, and its `brainstorm-`/`generation-`
@@ -1161,4 +1167,4 @@ Both streamlined checks are PM-overridable via
 (or `streamlined_abandoned`), which writes an audited override entry.
 
 
-**Last Updated:** 2026-09-24
+**Last Updated:** 2026-12-26
