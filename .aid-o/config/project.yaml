@@ -63,6 +63,11 @@ versioning:
       type: regex
       pattern: "\\*\\*Multi-agent orchestration plugin for \\[Claude Code\\]\\(https://claude.com/claude-code\\)\\.\\*\\* v{VERSION}"
 
+# The backlog is in the common shape (skills/memory.md, "Backlog"); the plan close checks it.
+# No owner name here: the repository is public, items say `pro: majitel`.
+backlog:
+  format: standard
+
 # Standards profile — selected during /aid-init
 standards:
   active: general
