@@ -684,10 +684,10 @@ Ověřeno 26. 12. 2026: registrované jsou jen `SessionStart`, `PreCompact`, `St
 - zapsáno: 2026-07-10, agent
 - stav: čeká
 
-Revize už jde nastavit v projektu. Zbytek je rozptýlený ve více souborech a proměnných a nikde není vidět, co přebíjí co.
+Revize už jde nastavit v projektu. Zbytek je rozptýlený ve více souborech a proměnných a co přebíjí co, je vidět jen u části.
 
 #### Pro agenty
-Staré označení: zbytek IMP-261 v seznamu z června. Chybí verzované schéma nastavení s pořadím přednosti a přehled výsledných hodnot se zdrojem. Podklad: `docs/plans/2026-08-02-IMP-AID-ENTRYPOINT-UX-HELP-INIT-SETUP-HANDOFFS.md` (tam ponecháno jako samostatná práce). Užší část o revizích je IMP-675.
+Staré označení: zbytek IMP-261 v seznamu z června. `aid-config-summary.sh:386-399` ukazuje výslednou hodnotu a zdroj jen u režimu spouštění agentů a limitu souběhu. Chybí verzované schéma s pořadím přednosti a přehled zdrojů pro všechna nastavení. Podklad: `docs/plans/2026-08-02-IMP-AID-ENTRYPOINT-UX-HELP-INIT-SETUP-HANDOFFS.md` (tam ponecháno jako samostatná práce). Užší část o revizích je IMP-675.
 
 Ověřeno 26. 12. 2026: jednotné schéma v pluginu není.
 
@@ -2229,7 +2229,7 @@ Ověřeno 26. 12. 2026: verze v souborech přečtené; jestli úloha kvůli tomu
 Běh pak začne znovu pod stejným číslem, jako by předchozí nebyl.
 
 #### Pro agenty
-Staré označení: zbytek OBS-20260702-01 v seznamu z června. `aid-fsm.sh init` hlídá jen existující stavový soubor nebo jeho archiv (řádky 3593-3650). Když někdo `fsm-state.yaml` smaže ručně, dřívější `fsm_init` v časové ose nikdo nečte. Řádná cesta (`plan-run --restart`) starý běh archivuje. Oprava: init odmítne, když časová osa už začátek běhu má.
+Staré označení: zbytek OBS-20260702-01 v seznamu z června. `aid-fsm.sh init` hlídá jen existující stavový soubor nebo jeho archiv (řádky 3593-3650). Když někdo `fsm-state.yaml` smaže ručně, dřívější `fsm_init` v časové ose nikdo nečte. Řádná cesta (`plan-run --restart`) starý běh archivuje. Oprava: init odmítne, když časová osa už začátek běhu má a není k tomu doklad o řádném nahrazení (`plan-state --supersede-epic` smí init zopakovat).
 
 Ověřeno 26. 12. 2026: kontrola časové osy v `init` není.
 
@@ -2294,7 +2294,7 @@ Ověřeno 26. 12. 2026: obě odmítnutí v kódu jsou.
 Změna sdíleného chování se s testy v prohlížeči potká až na konci plánu nebo v noci.
 
 #### Pro agenty
-Staré označení: zbytek OBS-20260711-02 v seznamu z června. Uzávěr spouští testy jmenované v plánu (`plan_tests`), zbytek noční běh. Při kroku nikdo neurčí celou e2e sadu podle dotčených cest: `scripts/aid-step-check.sh:235-245` sleduje jen změněné testovací soubory. Původní návrh chtěl tu sadu v povinném ověření kroku; standard testů mezitím dal drahé testy do noci, proto je tady navržené jen upozornění revizi kroku. Souvisí IMP-228 a IMP-283.
+Staré označení: zbytek OBS-20260711-02 v seznamu z června. Převzetí kroku spouští příkazy z jeho kritérií, uzávěr noční testy jmenované v plánu, které mají v `plan_tests` příkaz, zbytek noční běh. Při kroku ale nikdo nevybere celou e2e sadu podle dotčených cest: `scripts/aid-step-check.sh:235-245` sleduje jen změněné testovací soubory. Původní návrh chtěl tu sadu v povinném ověření kroku; standard testů mezitím dal drahé testy do noci, proto je tady navržené jen upozornění revizi kroku. Souvisí IMP-228 a IMP-283.
 
 Ověřeno 26. 12. 2026: výběr podle cest v kontrole kroku není.
 
@@ -2320,7 +2320,7 @@ Ověřeno 26. 12. 2026: snímek v téhle sadě použitý není; dnešní čas zm
 Opravený plán čeká znovu i na kontroly, které minule prošly a kterých se oprava netýká.
 
 #### Pro agenty
-Staré označení: zbytek IMP-498 v seznamu z června. Zelené brány se převezmou z minulého pokusu, jen když mají `definition_sha256` (`scripts/aid-plan-fsm.sh:3985-3988`). Když ale některá povinná brána spadne, `--stage gates` skončí dřív, než otisky zapíše (`:4197-4235`), takže další pokus nemá co převzít. Oprava: otisky zapsat i při pádu. Druhá část původního návrhu: nejdřív zopakovat spadlou sadu, pak teprve celek.
+Staré označení: zbytek IMP-498 v seznamu z června. Zelené brány se převezmou z minulého pokusu, jen když mají `definition_sha256` (`scripts/aid-plan-fsm.sh:3985-3988`). Když ale některá povinná brána spadne, `--stage gates` skončí dřív, než otisky zapíše (`:4197-4235`), takže další pokus nemá co převzít. Oprava: i při pádu zapsat do reportu otisky a také řádky převzaté z minula (dnes se přidávají až za návratem s chybou). Druhá část původního návrhu: nejdřív zopakovat spadlou sadu, pak teprve celek.
 
 Ověřeno 26. 12. 2026: pořadí v kódu to potvrzuje, živě nezkoušeno.
 
