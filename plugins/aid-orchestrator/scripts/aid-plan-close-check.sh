@@ -230,8 +230,8 @@ check6_carried_obligations() {
 check7_backlog_shape() {
   local cfg=".aid-o/config/project.yaml" file=".aid-o/work/backlog.md" format="" owner="" out rc=0 line
   if [[ -f "$cfg" ]]; then
-    # no `// ""`: it would turn `format: false` into "not converted"; a missing key reads as null
-    if ! format="$(yq -r '.backlog.format' "$cfg" 2>/dev/null)" || ! owner="$(yq -r '.backlog.owner' "$cfg" 2>/dev/null)"; then
+    # as JSON: only a missing key reads as a bare null; false and the string "null" stay an unknown value
+    if ! format="$(yq -o=json '.backlog.format' "$cfg" 2>/dev/null)" || ! owner="$(yq -r '.backlog.owner' "$cfg" 2>/dev/null)"; then
       _fail "backlog" "cannot read backlog.format / backlog.owner from ${cfg} — correct the file, then close again"
       return 0
     fi
@@ -239,10 +239,10 @@ check7_backlog_shape() {
     [[ "$owner" != null ]] || owner=""
   fi
   case "$format" in
-    standard) ;;
+    '"standard"') ;;
     "") _info "backlog" "the backlog is not in the common shape yet, so its shape is not checked (skills/memory.md, \"Backlog\", says how to convert it)"
         return 0 ;;
-    *)  _fail "backlog" "unknown backlog.format '${format}' in ${cfg} — the only value is standard"
+    *)  _fail "backlog" "unknown backlog.format ${format} in ${cfg} — the only value is standard"
         return 0 ;;
   esac
   out="$(python3 "${SCRIPT_DIR}/aid-backlog-check.py" --owner "$owner" "$file" 2>&1)" || rc=$?

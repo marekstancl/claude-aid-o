@@ -6933,6 +6933,15 @@ cmd_plan_close() {
   # manifest, FSM and active-runs.json, one resumable transition per run (the
   # P080 defect left them READY in the FSM and the map). Merged work is untouched.
   if [[ "${_PFSM_ADMIN_CLOSE:-0}" -eq 1 ]]; then
+    # Before anything is ended (3.20.0): a backlog out of shape is not an absence of evidence, and editing the file
+    # corrects it. The check's other findings are judged below.
+    local _bl; _bl="$(bash "${SCRIPT_DIR}/aid-plan-close-check.sh" "$plan_id" --project-root "$root" 2>&1 | grep '^FAIL  \[backlog\]' || true)"
+    if [[ -n "$_bl" ]]; then
+      _pfsm_close_release
+      printf '%s\n' "$_bl" >&2
+      echo "PRECONDITION FAIL: plan-close --administrative refused for ${plan_id}: the project's backlog is out of shape — correct the lines named above, then run it again. Nothing was changed." >&2
+      exit 1
+    fi
     local _ab_rc=0
     _pm_abandon_unfinished "$root" "$plan_id" "$_PFSM_FORCE_REASON" || _ab_rc=$?
     if [[ "$_ab_rc" -ne 0 ]]; then _pfsm_close_release; exit "$_ab_rc"; fi
@@ -7021,13 +7030,6 @@ cmd_plan_close() {
       echo "PRECONDITION FAIL: plan-close --administrative refused for ${plan_id}. This flag closes a plan that never produced plan-final evidence; this one HAS some, and a close here could be closing around what it concluded:" >&2
       printf '%s' "$_adm_bad" >&2
       echo "Read that evidence and act on it, or use --force if the data is sound and only a check is stuck." >&2
-      exit 1
-    fi
-
-    # a backlog out of shape is not an absence of evidence, and editing the file corrects it (3.20.0)
-    if grep -q '^FAIL  \[backlog\]' <<< "$ccout"; then
-      _pfsm_close_release
-      echo "PRECONDITION FAIL: plan-close --administrative refused for ${plan_id}: the project's backlog is out of shape — correct the lines the FAIL [backlog] rows above name, then run it again." >&2
       exit 1
     fi
 

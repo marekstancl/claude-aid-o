@@ -347,6 +347,16 @@ _st() { yq -r ".$2" "$1"; }
   [ "$(jq -c '[.plan_boundary_manifest.epic_runs[].status]' "$MF")" = '["abandoned","abandoned"]' ]
 }
 
+@test "abandon: an administrative close refused over the backlog's shape has ended no run" {
+  _ab_two_epics
+  printf 'backlog:\n  format: standard\n' >> .aid-o/config/project.yaml
+  printf '# Backlog\n' > .aid-o/work/backlog.md
+  run bash "$FSM" plan-close P920 --project-root "$AB" --administrative --reason "P920 was delivered by hand outside the pipeline"
+  echo "$output"; [ "$status" -eq 1 ]; [[ "$output" == *"FAIL  [backlog]"*"Nothing was changed"* ]]
+  [ "$(_st "$SF1" state)" = READY ] && [ "$(_st "$SF2" state)" = READY ]
+  [ "$(jq 'length' "$MAP")" -eq 2 ]
+}
+
 @test "abandon: an administrative close abandons only the running run, never the merged one" {
   _ab_two_epics
   ( export AID_PLAN_MANIFEST_PROJECT_ROOT="$AB"; source "$PLUGIN_ROOT/scripts/lib/aid-plan-manifest.sh"

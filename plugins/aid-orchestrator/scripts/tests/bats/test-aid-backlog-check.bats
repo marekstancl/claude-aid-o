@@ -175,6 +175,9 @@ PY
   [ "$status" -eq 1 ]; [[ "$output" == *"FAIL  [backlog] cannot read"* ]]
   printf 'backlog:\n  format: Standard\n' > "$CFG"; _close
   [ "$status" -eq 1 ]; [[ "$output" == *"unknown backlog.format"* ]]
-  printf 'backlog:\n  format: false\n' > "$CFG"; _close
-  [ "$status" -eq 1 ]; [[ "$output" == *"unknown backlog.format 'false'"* ]]
+  local v
+  for v in false '"null"' '""'; do
+    printf 'backlog:\n  format: %s\n' "$v" > "$CFG"; _close
+    [ "$status" -eq 1 ]; [[ "$output" == *"unknown backlog.format ${v} in"* ]]
+  done
 }
