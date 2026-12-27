@@ -693,6 +693,72 @@ Ověřeno 26. 12. 2026: jednotné schéma v pluginu není.
 
 ## K opravě
 
+### IMP-762 Kontrola kroku špatně čte kritérium začínající cestou
+- pro: agenti
+- priorita: střední
+- zapsáno: 2026-12-27, Šéf
+- stav: čeká
+
+Převzetí kroku odmítne nebo spadne, i když je krok splněný. Mělo by se to poznat už při psaní plánu.
+
+#### Pro agenty
+`aid-step-land --check`: kritérium začínající cestou v apostrofech bere jako příkaz; grep, který při splnění končí nenulou, taky (poučení 2f69e9ca, 10. 12. 2026, AID 3.19.1; návrh z U333).
+
+### IMP-763 Commit do main během čekání na sloučení zruší povolení
+- pro: agenti
+- priorita: střední
+- zapsáno: 2026-12-27, Šéf
+- stav: čeká
+
+Uzávěr plánu pak běží celý znovu a spotřebuje pokus. Program by na to měl upozornit dřív, než commit vznikne.
+
+#### Pro agenty
+AWAITING_PM po `decide READY`: commit do cílové větve (i jen evidence) končí `STALE AUTHORIZATION` v plan-merge-to-main (poučení 17679fba, 11. 12. 2026; návrh z U333).
+
+### IMP-764 Revize plánu má hned hlásit závislost na rozdělaném plánu
+- pro: agenti
+- priorita: střední
+- zapsáno: 2026-12-27, Šéf
+- stav: čeká
+
+Posun v plánu, na kterém nový plán stojí, zastaví revizi uprostřed a nový začátek chce slovo majitele.
+
+#### Pro agenty
+Hláška `dependency_moved` až v kole 2 CP1 (poučení 210fb35d, Sousto P014, 12. 12. 2026; návrh z U333).
+
+### IMP-765 Zamítnuté rozšíření rozsahu se nedozví pomocník
+- pro: agenti
+- priorita: střední
+- zapsáno: 2026-12-27, Šéf
+- stav: čeká
+
+Krok potřebuje další soubor, rozsah se rozšíří, ale pomocníkovi úpravu zamítne kontrola oprávnění a stojí to kolo navíc.
+
+#### Pro agenty
+`amend-scope` rozšíří allowed_paths, podagent přesto dostane zamítnutí (poučení 981a1ade, Sousto P016 krok 3, 16. 12. 2026; návrh z U333).
+
+### IMP-766 Chybějící node_modules vypadá jako nepřipravený plán
+- pro: agenti
+- priorita: střední
+- zapsáno: 2026-12-27, Šéf
+- stav: čeká
+
+Měření před revizí plánu běží v čisté kopii bez knihoven a odmítne plán s nesprávným důvodem.
+
+#### Pro agenty
+`npm run lint` bez node_modules končí 127, prepare hlásí `plan_not_ready`; má hlásit chybějící prostředí (poučení 3fccd96a, Sousto P017; návrh z U333).
+
+### IMP-767 Hlášení o nevyplněném nastavení vydání při každém odeslání
+- pro: agenti
+- priorita: střední
+- zapsáno: 2026-12-27, Šéf
+- stav: čeká
+
+Při odeslání tradingu, Lisy a ACTA se pokaždé ukáže varování, že chybí nastavení, a pojistka vydání rozhoduje po staru.
+
+#### Pro agenty
+`release_exempt_paths is not set` z `scripts/lib/aid-release-scope.sh`. Zjistit, proč projekty nastavení nemají (nebo chybí `yq`), a buď ho doplnit přes `/aid-setup`, nebo varování zpřesnit.
+
 ### IMP-692 Agent by dokázal podvrhnout tvoje rozhodnutí
 - pro: majitel
 - priorita: vysoká
