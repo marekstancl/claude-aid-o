@@ -30,6 +30,7 @@ versioning:
     - .github
     - .aid-o
     - .claude
+    - .gitignore
     - CHANGELOG.md
     - CHANGELOG-archive.md
     - README.md
