@@ -88,7 +88,7 @@ setup_temp_repo() {
   local dir="$1"
   mkdir -p "$dir"
   git -C "$dir" init -q
-  git -C "$dir" config user.email "test@test.com"
+  git -C "$dir" config user.email "test@example.invalid"
   git -C "$dir" config user.name "Test"
   echo "base" > "${dir}/base.txt"
   git -C "$dir" add base.txt

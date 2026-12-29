@@ -73,7 +73,7 @@ fresh_repo_with_prior() {
   (
     cd "$d"
     git init -q
-    git config user.email t@t.io
+    git config user.email test@example.invalid
     git config user.name T
     git checkout -q -b main 2>/dev/null || git branch -m main
     echo seed > .gitkeep

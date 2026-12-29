@@ -124,7 +124,7 @@ state: EXECUTE
 current_step: 1
 total_steps: 3
 EOF
-  ( cd "$TEST_PROJECT_ROOT" && git init -q && git config user.email t@e.com \
+  ( cd "$TEST_PROJECT_ROOT" && git init -q && git config user.email test@example.invalid \
       && git config user.name T && git add -A && git commit -qm seed )
 }
 
@@ -184,7 +184,7 @@ EOF
 ### Fixed
 - A real entry.
 EOF
-  ( cd "$TEST_PROJECT_ROOT" && git init -q && git config user.email t@e.com \
+  ( cd "$TEST_PROJECT_ROOT" && git init -q && git config user.email test@example.invalid \
       && git config user.name T && git add -A && git commit -qm seed )
   cd "$TEST_PROJECT_ROOT"
   run bash "$RELEASE" patch --force --reason "$REASON"
@@ -246,7 +246,7 @@ EOF
     > "$TEST_PROJECT_ROOT/CHANGELOG.md"
   printf 'state: DONE\ndone_phase: release\n' \
     > "$TEST_PROJECT_ROOT/.aid-o/work/runs/R-1/fsm-state.yaml"
-  ( cd "$TEST_PROJECT_ROOT" && git init -q && git config user.email t@e.com \
+  ( cd "$TEST_PROJECT_ROOT" && git init -q && git config user.email test@example.invalid \
       && git config user.name T && git add -A && git commit -qm seed ) >/dev/null 2>&1
 
   cd "$TEST_PROJECT_ROOT"

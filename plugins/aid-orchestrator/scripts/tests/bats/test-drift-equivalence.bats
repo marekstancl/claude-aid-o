@@ -56,7 +56,7 @@ _seed() {
   [[ "${1:-}" == "--legacy" ]] && legacy=1
   ( cd "$ROOT"
     git init -q
-    git config user.email t@e.com
+    git config user.email test@example.invalid
     git config user.name T
     git checkout -q -b main 2>/dev/null || git branch -m main
     mkdir -p scripts .aid-o/work

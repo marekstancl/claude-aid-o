@@ -103,7 +103,7 @@ _git_init_commit() {
   echo ".aid-o/" > "$PROJ/.gitignore"
   echo "init" > "$PROJ/README.md"
   git init -q "$PROJ"
-  git -C "$PROJ" config user.email test@test.local
+  git -C "$PROJ" config user.email test@example.invalid
   git -C "$PROJ" config user.name Test
   git -C "$PROJ" add .gitignore README.md
   git -C "$PROJ" commit -q -m init
@@ -446,7 +446,7 @@ EOF
   echo ".aid-o/" > "$PROJ/.gitignore"
   echo "init" > "$PROJ/README.md"
   git init -q -b main "$PROJ"
-  git -C "$PROJ" config user.email test@test.local
+  git -C "$PROJ" config user.email test@example.invalid
   git -C "$PROJ" config user.name Test
   git -C "$PROJ" add .gitignore README.md
   git -C "$PROJ" commit -q -m init

@@ -26,7 +26,7 @@ setup() {
   mkdir -p "$REPO"
   cd "$REPO"
   git init -q -b main
-  git config user.email test@test.local
+  git config user.email test@example.invalid
   git config user.name Test
   echo seed > file.txt
   git add file.txt

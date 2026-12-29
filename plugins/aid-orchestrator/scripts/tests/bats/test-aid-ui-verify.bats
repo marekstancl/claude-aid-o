@@ -106,7 +106,7 @@ st() { jq -r --arg c "$1" --arg p "$2" '[.rows[] | select(.check == $c and .page
   [ "$(st form_delivery index.html)" == fail ]; jq -e '.rows[] | select(.check == "form_delivery") | .detail | contains("no .aid-ui/form.json")' "$RES" >/dev/null
   # P108: invented count, percentage, years and e-mail are named in facts_match
   d="$(jq -r '[.rows[] | select(.check == "facts_match" and .page == "index.html") | .detail][0]' "$RES")"
-  for c in "200 klientům" "40 %" "15 let" "info@neexistuje.cz"; do [[ "$d" == *"$c"* ]] || { echo "facts_match misses $c: $d"; return 1; }; done
+  for c in "200 klientům" "40 %" "15 let" "info@neexistuje.example"; do [[ "$d" == *"$c"* ]] || { echo "facts_match misses $c: $d"; return 1; }; done
   # definition-of-done rows 2, 6, 13: overlap on index, header differing from index on o-nas, no IČO on either
   [ "$(st no_overlap index.html)" == fail ] && [ "$(st no_overlap o-nas/index.html)" == pass ]
   [ "$(st brand_consistency o-nas/index.html)" == fail ] && [ "$(st brand_consistency index.html)" == pass ]
@@ -385,14 +385,14 @@ fixed_project() {
   value: "15 let"
   source: PM
 - claim: e-mail
-  value: "info@neexistuje.cz"
+  value: "info@neexistuje.example"
   source: PM
 YML
   "$SC/aid-ui-state.sh" build-record "$PROJ" "$SITE" >/dev/null
   run bash "$SC/aid-ui-verify.sh" "$PROJ"
   d="$(jq -r '[.rows[] | select(.check == "facts_match" and .page == "index.html") | .detail][0]' "$RES")"
   [[ "$d" == *"999 Kč"* ]] || { echo "$d"; return 1; }
-  for c in "200 klientům" "40 %" "15 let" "info@neexistuje.cz"; do [[ "$d" != *"$c"* ]] || { echo "still named $c: $d"; return 1; }; done
+  for c in "200 klientům" "40 %" "15 let" "info@neexistuje.example"; do [[ "$d" != *"$c"* ]] || { echo "still named $c: $d"; return 1; }; done
 }
 
 @test "P108: --copy-subject: union of 390 and 1440, lang and legal per page; CSS keeps the hash, text changes it" {

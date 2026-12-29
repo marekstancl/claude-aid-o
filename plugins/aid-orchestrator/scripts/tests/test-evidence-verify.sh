@@ -51,7 +51,7 @@ assert_check_status() {
 setup_git_repo() {
   local dir="$1" with_dirty="${2:-false}"
   git init -q "$dir"
-  git -C "$dir" config user.email "test@test.com"
+  git -C "$dir" config user.email "test@example.invalid"
   git -C "$dir" config user.name "Test"
   # Ignore .aid-o/ so the evidence dir never appears as untracked
   echo ".aid-o/" > "$dir/.gitignore"
@@ -161,7 +161,7 @@ test_ancestor_pack() {
   local pack_head current_head
   # Create repo with 2 commits — pack uses first commit, HEAD is second
   git init -q "$repo"
-  git -C "$repo" config user.email "test@test.com"
+  git -C "$repo" config user.email "test@example.invalid"
   git -C "$repo" config user.name "Test"
   echo ".aid-o/" > "$repo/.gitignore"
   echo "v1" > "$repo/README.md"
@@ -348,7 +348,7 @@ test_at_head_strict() {
 
   # Create repo with 2 commits: pack at first, HEAD at second
   git init -q "$repo"
-  git -C "$repo" config user.email "test@test.com"
+  git -C "$repo" config user.email "test@example.invalid"
   git -C "$repo" config user.name "Test"
   echo ".aid-o/" > "$repo/.gitignore"
   echo "v1" > "$repo/README.md"
@@ -522,7 +522,7 @@ test_waiver_mixed() {
 
   # Commit 1 — this becomes the waiver's frozen, historical HEAD.
   git init -q "$repo"
-  git -C "$repo" config user.email "test@test.com"
+  git -C "$repo" config user.email "test@example.invalid"
   git -C "$repo" config user.name "Test"
   echo ".aid-o/" > "$repo/.gitignore"
   echo "v1" > "$repo/README.md"

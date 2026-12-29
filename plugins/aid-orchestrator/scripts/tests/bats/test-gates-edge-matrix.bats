@@ -24,7 +24,7 @@ setup() {
   mkdir -p "$PROJECT/.aid-o/work/evidence/E-X/R-1/gates"
   cd "$PROJECT"
   git init -q -b main 2>/dev/null || git init -q
-  git config user.email t@t.local
+  git config user.email test@example.invalid
   git config user.name T
   echo init > .gitkeep && git add .gitkeep && git commit -q -m initial
 

@@ -12,16 +12,16 @@ claims() {
     import { unknownClaims } from './aid-ui-facts.mjs';
     console.log(unknownClaims(process.argv[1], JSON.parse(process.argv[2])).join('\n'));" "$1" "$2")
 }
-TEXT='Pomohli jsme přes 200 klientům. Úspora 40 %. 15 let praxe. Pište na info@neexistuje.cz. Máme 200 klienty.'
+TEXT='Pomohli jsme přes 200 klientům. Úspora 40 %. 15 let praxe. Pište na info@neexistuje.example. Máme 200 klienty.'
 BASE='[{"claim":"telefon","value":"+420 777 123 456"},{"claim":"cena","value":"65 Kč"}]'
 
 @test "invented count, percentage, years, e-mail and another case of the count word are all named" {
   run claims "$TEXT" "$BASE"
-  for c in "200 klientům" "40 %" "15 let" "info@neexistuje.cz" "200 klienty"; do grep -qxF "$c" <<<"$output" || { echo "missing $c: $output"; return 1; }; done
+  for c in "200 klientům" "40 %" "15 let" "info@neexistuje.example" "200 klienty"; do grep -qxF "$c" <<<"$output" || { echo "missing $c: $output"; return 1; }; done
 }
 
 @test "registered facts cover them, in a list register and in a mapping register" {
-  run claims "$TEXT" '[{"claim":"klienti","value":"200"},{"claim":"úspora","value":"40 %"},{"claim":"praxe","value":"15 let"},{"claim":"e-mail","value":"info@neexistuje.cz"}]'
+  run claims "$TEXT" '[{"claim":"klienti","value":"200"},{"claim":"úspora","value":"40 %"},{"claim":"praxe","value":"15 let"},{"claim":"e-mail","value":"info@neexistuje.example"}]'
   [ -z "$output" ] || { echo "$output"; return 1; }
   run claims "200 klientům" '{"klienti":{"value":200,"source":"PM"}}'
   [ -z "$output" ]
@@ -57,9 +57,9 @@ BASE='[{"claim":"telefon","value":"+420 777 123 456"},{"claim":"cena","value":"6
 }
 
 @test "an e-mail passes only when it equals a register value" {
-  run claims "Pište na info@fake.cz" '{"info@fake.cz":{"value":"x"}}';           [ "$output" = "info@fake.cz" ]
-  run claims "Pište na info@fake.cz" '{"e":{"value":"info@fake.cz.invalid"}}';  [ "$output" = "info@fake.cz" ]
-  run claims "Pište na info@fake.cz" '{"e":{"value":"info@fake.cz"}}';          [ -z "$output" ]
+  run claims "Pište na info@fake.example" '{"info@fake.example":{"value":"x"}}';           [ "$output" = "info@fake.example" ]
+  run claims "Pište na info@fake.example" '{"e":{"value":"info@fake.example.invalid"}}';  [ "$output" = "info@fake.example" ]
+  run claims "Pište na info@fake.example" '{"e":{"value":"info@fake.example"}}';          [ -z "$output" ]
 }
 
 @test "p113: up to two words between the number and the counted word (the workshop's \"přes 300 dokončených projektů\"); a third word or no counted word is not a claim" {

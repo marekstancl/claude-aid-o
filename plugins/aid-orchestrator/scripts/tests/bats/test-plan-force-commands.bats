@@ -31,7 +31,7 @@ setup() {
   export ROOT
   ( cd "$ROOT"
     git init -q
-    git config user.email t@e.com
+    git config user.email test@example.invalid
     git config user.name T
     git checkout -q -b main 2>/dev/null || git branch -m main
     printf 'seed\n' > README.md

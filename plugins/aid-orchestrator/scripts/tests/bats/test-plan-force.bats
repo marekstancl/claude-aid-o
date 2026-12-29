@@ -22,7 +22,7 @@ setup() {
   export PFSM
   ROOT="$TEST_PROJECT_ROOT"
   export ROOT
-  ( cd "$ROOT" && git init -q && git config user.email t@e.com && git config user.name T \
+  ( cd "$ROOT" && git init -q && git config user.email test@example.invalid && git config user.name T \
       && printf 'seed\n' > README.md && git add -A && git commit -qm seed )
 }
 

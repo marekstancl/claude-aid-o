@@ -17,7 +17,7 @@ setup() {
   # evidence_dir == project_root == TMP for simplicity.
   mkdir -p "$TMP/.aid-o/config" "$TMP/.aid-o/work"
   git -C "$TMP" init -q -b main
-  git -C "$TMP" config user.email "test@test.local"
+  git -C "$TMP" config user.email "test@example.invalid"
   git -C "$TMP" config user.name "Test"
   echo "init" > "$TMP/.gitkeep"
   git -C "$TMP" add .gitkeep

@@ -11,7 +11,7 @@ setup() {
   # Set up minimal fake repo structure
   cd "$TEST_DIR"
   git init -q
-  git config user.email "test@test.com"
+  git config user.email "test@example.invalid"
   git config user.name "Test"
 
   # Create package.json files

@@ -30,7 +30,7 @@ setup() {
   mkdir -p "$PROJ"
   cd "$PROJ"
   git init -q -b main
-  git config user.email test@test.local
+  git config user.email test@example.invalid
   git config user.name Test
   echo init > .gitkeep && git add .gitkeep && git commit -q -m initial
   HEAD_SHA=$(git rev-parse HEAD)

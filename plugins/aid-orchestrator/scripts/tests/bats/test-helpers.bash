@@ -21,7 +21,7 @@ setup_test_evidence_dir() {
   mkdir -p "$TEST_EVIDENCE_DIR"
   cd "$TEST_PROJECT_ROOT"
   git init -q -b main 2>/dev/null || git init -q
-  git config user.email "test@test.local"
+  git config user.email "test@example.invalid"
   git config user.name "Test"
   echo "init" > .gitkeep
   git add .gitkeep

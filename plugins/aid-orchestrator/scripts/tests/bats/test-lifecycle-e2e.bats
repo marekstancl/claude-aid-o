@@ -22,7 +22,7 @@ teardown() { rm -rf "$TEST_DIR"; }
 _repo() {
   local d="$1"; mkdir -p "$d"; ( cd "$d"
     git init -q -b main 2>/dev/null || { git init -q; git checkout -q -b main 2>/dev/null || git branch -m main; }
-    git config user.email t@t.io; git config user.name T
+    git config user.email test@example.invalid; git config user.name T
     printf '.aid-o/\n' > .gitignore   # match real AID: gitignored evidence workspace
     echo seed > seed; git add -A; git commit -q -m seed )
 }

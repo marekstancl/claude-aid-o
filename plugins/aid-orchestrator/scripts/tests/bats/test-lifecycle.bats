@@ -16,7 +16,7 @@ setup() {
   (
     cd "$TEST_DIR"
     git init -q -b main 2>/dev/null || { git init -q; git checkout -q -b main 2>/dev/null || git branch -m main; }
-    git config user.email t@t.io; git config user.name T
+    git config user.email test@example.invalid; git config user.name T
     echo seed > seed; git add -A; git commit -q -m seed
   )
   cd "$TEST_DIR"

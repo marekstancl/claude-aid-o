@@ -17,7 +17,7 @@ setup() {
 
   # P032 Step 2: cmd_init now PRE-FLIGHT-enforces a git working tree.
   ( cd "$TEST_DIR" && git init -q \
-      && git config user.email t@t.io && git config user.name T \
+      && git config user.email test@example.invalid && git config user.name T \
       && echo init > .gitkeep && git add .gitkeep && git commit -q -m initial )
   cd "$TEST_DIR"
 

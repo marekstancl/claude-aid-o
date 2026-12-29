@@ -17,7 +17,7 @@ teardown() { rm -rf "$TEST_DIR"; }
 _repo() {
   local d="$1"; mkdir -p "$d"; ( cd "$d"
     git init -q -b main 2>/dev/null || { git init -q; git checkout -q -b main 2>/dev/null || git branch -m main; }
-    git config user.email t@t.io; git config user.name T
+    git config user.email test@example.invalid; git config user.name T
     echo s > s; git add -A; git commit -q -m s )
 }
 # helper: merge an EPIC into main with audit provenance (reviewed head = merged head)

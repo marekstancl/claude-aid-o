@@ -23,7 +23,7 @@ setup() {
   mkdir -p "$TEST_PROJECT"
   cd "$TEST_PROJECT"
   git init -q -b main
-  git config user.email "test@test.local"
+  git config user.email "test@example.invalid"
   git config user.name "Test"
   mkdir -p plugins/aid-orchestrator/scripts \
            plugins/aid-orchestrator/defaults/schemas \

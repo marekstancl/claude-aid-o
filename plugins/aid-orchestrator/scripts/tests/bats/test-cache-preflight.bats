@@ -65,7 +65,7 @@ EOF
 init_git_repo() {
   local dir="$1"
   ( cd "$dir" && git init -q -b main 2>/dev/null || git init -q
-    git config user.email "test@test.local"; git config user.name "Test"
+    git config user.email "test@example.invalid"; git config user.name "Test"
     [[ -e .gitkeep ]] || echo init > .gitkeep
     git add -A && git commit -q -m initial )
 }

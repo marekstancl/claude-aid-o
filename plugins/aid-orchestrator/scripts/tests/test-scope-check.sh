@@ -12,7 +12,7 @@ setup() {
   echo "tests/**" >> "$ALLOWED_FILE"
   cd "$TEST_DIR"
   git init -q
-  git config user.email "test@test.com"
+  git config user.email "test@example.invalid"
   git config user.name "Test"
   git commit --allow-empty -m "base"
   BASE_COMMIT=$(git rev-parse HEAD)

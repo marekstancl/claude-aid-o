@@ -55,7 +55,7 @@ _eq() {
 _seed() {
   ( cd "$ROOT"
     git init -q
-    git config user.email t@e.com
+    git config user.email test@example.invalid
     git config user.name T
     git checkout -q -b main 2>/dev/null || git branch -m main
     mkdir -p scripts .aid-o/work
@@ -178,7 +178,7 @@ _receipts() { find "$ROOT/.aid-o" -name 'review-equivalence-receipt*.json' 2>/de
 }
 
 @test "P073 Step 16: no frozen candidate reports UNAVAILABLE" {
-  ( cd "$ROOT" && git init -q && git config user.email t@e.com && git config user.name T \
+  ( cd "$ROOT" && git init -q && git config user.email test@example.invalid && git config user.name T \
       && printf 'x\n' > a && git add -A && git commit -qm s ) >/dev/null 2>&1
   local h; h="$(cd "$ROOT" && git rev-parse HEAD)"
   _eq "plan_manifest_init $PLAN plan/$PLAN main '$h' '$h' plan_branch >/dev/null"
@@ -266,7 +266,7 @@ _accept() { ( cd "$ROOT" && bash "$PFSM" plan-finalize "$PLAN" --stage freeze --
 }
 
 @test "P073 Step 16: acceptance with NOTHING frozen is refused" {
-  ( cd "$ROOT" && git init -q && git config user.email t@e.com && git config user.name T \
+  ( cd "$ROOT" && git init -q && git config user.email test@example.invalid && git config user.name T \
       && printf 'x\n' > a && git add -A && git commit -qm s && git checkout -q -b "plan/$PLAN" ) >/dev/null 2>&1
   local h; h="$(cd "$ROOT" && git rev-parse HEAD)"
   _eq "plan_manifest_init $PLAN plan/$PLAN main '$h' '$h' plan_branch >/dev/null"
@@ -381,7 +381,7 @@ _accept() { ( cd "$ROOT" && bash "$PFSM" plan-finalize "$PLAN" --stage freeze --
   # exempted a protected receipt living under it.
   ( cd "$ROOT"
     git init -q
-    git config user.email t@e.com
+    git config user.email test@example.invalid
     git config user.name T
     git checkout -q -b main 2>/dev/null || git branch -m main
     mkdir -p scripts .aid-o/work
