@@ -122,7 +122,8 @@ every change after that. Both live in `.aid-o/config/`:
 
 ## Changelog
 
-- **v3.20.0** (current) — backlog má ve všech projektech jeden tvar a uzávěr plánu ho hlídá; projekt, který svůj soubor nepřevedl, pokračuje postaru
+- **v3.20.1** (current) — opravné vydání: bod plánu se změří i na systému s novým příkazem `date` a bod bez výsledku krok zastaví; kontroly před sloučením běží na strojích GitHubu
+- **v3.20.0** — backlog má ve všech projektech jeden tvar a uzávěr plánu ho hlídá; projekt, který svůj soubor nepřevedl, pokračuje postaru
 - **v3.19.2** — opravné vydání: devět chyb z nočních testů (tiše zastavené vydání, souběžné obnovení běhu, dvojí cena práce ve studiu, nástroje studia hned po instalaci)
 - **v3.19.1** — logo ve studiu /aid-ui kreslí nejnovější obrázkový model OpenAI, ceny změřené
 - **v3.19.0** — panel živého náhledu po otázkách bez posouvání; agent si každou variantu sám prohlédne přihlášený

@@ -3,6 +3,17 @@
 All notable changes to the AID Orchestrator plugin are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.20.1] — 2026-12-29
+
+Opravné vydání. Nic se nemusí nastavovat ani převádět.
+
+### Changed
+- **Kontroly před sloučením běží na strojích GitHubu** — celou sadu testů AID pouští jednou za noc plánovač mimo GitHub Actions; projektů, které AID používají, se to netýká.
+
+### Fixed
+- **Bod plánu se změří i na systému s novým příkazem `date`** — na Ubuntu 26.04 (uutils) vyšla doba kontroly občas záporná, bod se zapsal jako přeskočený a krok postoupil bez jeho výsledku; čas teď čte jedno místo, `scripts/lib/aid-clock.sh`.
+- **Bod, jehož kontrola nevrátí výsledek, krok zastaví** — zapíše se jako nesplněný a nezměřený (`runner_error`), dřív jako přeskočený.
+
 ## [3.20.0] — 2026-12-26
 
 Backlog má ve všech projektech jeden tvar a AID ho při uzávěru plánu hlídá. Dosavadní projekty nemusí nic měnit: dokud svůj soubor nepřevedou, platí v něm dosavadní tvar.
