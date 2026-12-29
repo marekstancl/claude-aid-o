@@ -46,6 +46,12 @@ jobs:
       - name: Browser for the companion's browser cases
         working-directory: plugins/aid-orchestrator/lib/ui-fidelity
         run: npm ci --no-audit --no-fund && npx playwright install chromium --with-deps
+      - name: Let the isolation cases make their namespace
+        # The hosted image refuses it by default, and the nine isolation cases of test-plan-diff-step would skip
+        # themselves in silence. The machine is thrown away after the job. The probe fails the job if it stays refused.
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          unshare --user --map-user="$(id -u)" --net true
       - name: Merge path (T0 + T1)
         run: |
           chmod +x plugins/aid-orchestrator/scripts/tests/run-all-tests.sh
