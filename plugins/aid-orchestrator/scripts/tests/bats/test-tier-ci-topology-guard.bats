@@ -27,20 +27,6 @@ setup() {
   GUARD="$(cd "$BATS_TEST_DIRNAME/.." && pwd)/test-tier-ci-topology.sh"
   WF="$BATS_TEST_TMPDIR/workflows"
   mkdir -p "$WF"
-  # A nightly that satisfies the coverage half, so every failure below is
-  # attributable to the merge-path half alone.
-  cat > "$WF/nightly-tests.yml" <<'YML'
-name: Nightly tests
-on:
-  schedule:
-    - cron: '0 21 * * *'
-jobs:
-  nightly:
-    runs-on: ubuntu-latest
-    steps:
-      - name: portfolio
-        run: plugins/aid-orchestrator/scripts/tests/run-all-tests.sh --timing --verbose
-YML
 }
 
 # _ci <run-block> — a push/PR-triggered workflow whose one job runs <run-block>.
@@ -110,15 +96,6 @@ plugins/aid-orchestrator/scripts/tests/run-all-tests.sh --only test-cheap.bats
 plugins/aid-orchestrator/scripts/tests/run-all-tests.sh --list'
   _guard
   [ "$status" -eq 0 ]
-}
-
-@test "a nightly that filters by tier leaves T2 uncovered and is caught" {
-  _ci 'plugins/aid-orchestrator/scripts/tests/run-all-tests.sh --tier t0
-plugins/aid-orchestrator/scripts/tests/run-all-tests.sh --tier t1'
-  sed -i 's/--timing --verbose/--tier t1 --timing/' "$WF/nightly-tests.yml"
-  _guard
-  [ "$status" -ne 0 ]
-  [[ "$output" == *"nothing runs the full portfolio"* ]]
 }
 
 @test "a push workflow using workflow_call indirection is refused, not skipped" {

@@ -5,19 +5,17 @@
 # or unfinished night sends no message; since 14. 10. 2026 one thing does: the
 # merge-path tests over their budget (an episode — see "The overrun episode").
 #
-# WHERE THE ARTIFACT LIVES, AND WHY NOT `.aid-o/`: the CI job runs in the
-# self-hosted runner's own `_work` checkout, so `aid_state_root()` there
-# resolves to that checkout — and `.gitignore` ignores `**/.aid-o/`, so a file
-# written under it in CI can never be read from the PM's checkout. The second
+# WHERE THE ARTIFACT LIVES, AND WHY NOT `.aid-o/`: the nightly job runs in a
+# clone of its own, thrown away afterwards, so `aid_state_root()` there
+# resolves to that clone — and `.gitignore` ignores `**/.aid-o/`, so a file
+# written under it there can never be read from the PM's checkout. The second
 # surface would render nothing forever and look exactly like a healthy fresh
 # project. The artifact therefore lives on a shared HOST path:
 #   ${AID_NIGHTLY_DIR:-/opt/eco/data/aid-nightly/aid-orchestrator}/<date>.json
 # plus a `latest.json` pointer.
 #
-# THE ASSUMPTION THIS MAKES, stated rather than hidden: the self-hosted runner
-# and the checkout that reads the result are the SAME HOST (both `eco-dev`
-# here — `.github/workflows/*.yml` pin `runs-on: [self-hosted, eco-dev]` and
-# the repository lives there). A host path is not magic: uploading the file as
+# THE ASSUMPTION THIS MAKES, stated rather than hidden: the scheduler that runs
+# the night and the checkout that reads the result are the SAME HOST. A host path is not magic: uploading the file as
 # a GitHub artifact does NOT materialise it on anyone's machine. A project
 # whose runner is elsewhere must point `AID_NIGHTLY_DIR` at something both
 # sides can genuinely see — a shared mount, or a fetch step — before the

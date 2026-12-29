@@ -36,10 +36,11 @@
 #   2. every discovered suite appears exactly once in `run-all-tests.sh --list`
 #      — the "run by nothing" guard the old test existed for
 #   3. no T2 suite is named in a push/PR-triggered workflow command
-#   4. the nightly workflow is schedule-triggered and has AT LEAST ONE untiered
-#      runner invocation, so T2 suites are covered by something (it also runs
-#      each tier separately, to measure the budgets — that is not a violation)
-#   5. no unparseable indirection in push/PR workflows (fail closed)
+#   4. no unparseable indirection in push/PR workflows (fail closed)
+#
+# The nightly portfolio is not a workflow: the maintainer's scheduler runs it
+# outside GitHub (CONTRIBUTING.md), so nothing here can assert it. That it ran
+# at all is watched where it is scheduled and shown by `/aid-status`.
 #
 # Exit: 0 all pass, 1 any fail.
 # =============================================================================
@@ -53,7 +54,6 @@ RUNNER="$SCRIPT_DIR/run-all-tests.sh"
 # prove it actually catches each shape. A guard nobody has watched fail is a
 # guard nobody should trust. Production callers never set it.
 WORKFLOW_DIR="${AID_TOPOLOGY_WORKFLOW_DIR:-$REPO_ROOT/.github/workflows}"
-NIGHTLY="$WORKFLOW_DIR/nightly-tests.yml"
 
 PASS=0; FAIL=0
 _pass() { echo "PASS: $1"; PASS=$((PASS+1)); }
@@ -96,7 +96,7 @@ done
 [[ "$missing" -eq 0 && "$duplicated" -eq 0 ]] && \
   _pass "every discovered suite is listed exactly once by run-all-tests.sh --list"
 
-# ── 3+5. no T2 suite on a push/PR-triggered job ────────────────────────────
+# ── 3+4. no T2 suite on a push/PR-triggered job ────────────────────────────
 for wf in "$WORKFLOW_DIR"/*.yml "$WORKFLOW_DIR"/*.yaml; do
   [[ -f "$wf" ]] || continue
   triggers="$(yq e -o=json '.on | keys' "$wf" 2>/dev/null)" || {
@@ -164,33 +164,6 @@ for wf in "$WORKFLOW_DIR"/*.yml "$WORKFLOW_DIR"/*.yaml; do
   done
   [[ "$offenders" -eq 0 ]] && _pass "$(basename "$wf") (push/PR) names no t2 suite"
 done
-
-# ── 4. the nightly really does cover T2 ────────────────────────────────────
-if [[ ! -f "$NIGHTLY" ]]; then
-  _fail "no nightly workflow at $NIGHTLY — nothing runs the T2 suites"
-else
-  n_trig="$(yq e -o=json '.on | keys' "$NIGHTLY" 2>/dev/null)"
-  if grep -qE '"schedule"' <<<"$n_trig"; then
-    _pass "the nightly workflow is schedule-triggered"
-  else
-    _fail "the nightly workflow has no schedule trigger — the T2 suites would run only by hand"
-  fi
-  n_cmds="$(yq e -r '.jobs[].steps[]?.run // ""' "$NIGHTLY" 2>/dev/null | sed 's/#.*$//' \
-            | sed -e ':a' -e '/\\$/{N;s/\\\n[[:space:]]*/ /;ba' -e '}')"
-  runner_lines="$(grep -F 'run-all-tests.sh' <<<"$n_cmds" || true)"
-  # AT LEAST ONE untiered invocation — not "no tiered invocation". The nightly
-  # legitimately ALSO runs `--tier t0` and `--tier t1` separately, because the
-  # standard requires each tier's budget to be verified by a real run rather
-  # than by summing suite times. Only the absence of an UNTIERED run would
-  # leave T2 uncovered.
-  if [[ -z "${runner_lines//[[:space:]]/}" ]]; then
-    _fail "the nightly workflow never invokes run-all-tests.sh"
-  elif grep -F 'run-all-tests.sh' <<<"$runner_lines" | grep -qv -- '--tier'; then
-    _pass "the nightly has at least one untiered run-all-tests.sh invocation (the full portfolio)"
-  else
-    _fail "every nightly run-all-tests.sh invocation carries --tier — nothing runs the full portfolio, so T2 is uncovered"
-  fi
-fi
 
 echo "---"
 # The aggregate runner PARSES this line; a suite whose result it cannot read is

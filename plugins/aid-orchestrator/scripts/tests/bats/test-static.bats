@@ -3,7 +3,9 @@
 # test-static.bats — the pulse: every file of the plugin parses. Nothing of AID
 # runs here (ecosystem test standard, T0 = lint, syntax, types; PM 15. 10. 2026).
 # Defect caught: a script, page, config or default that no longer parses — the
-# one that would break every command before any behaviour test gets to it.
+# one that would break every command before any behaviour test gets to it. Also
+# static: every workflow job names the hosted machine, every e-mail address in the
+# tests sits on a reserved domain, and no script lets date shorten a fraction.
 # Fails closed: no file of a kind, or a missing parser, is a failure, not a pass.
 
 setup_file() {
@@ -91,4 +93,63 @@ _parses() { run _unparsable "$PLUGIN" "$1"; [ "$status" -eq 0 ] && [ -z "$output
   while IFS= read -r f; do n=$((n + 1)); ! git -C "$root" check-ignore -q --no-index -- "$f" || { echo "ignored: $f"; false; }; done \
     < <(git -C "$root" ls-files -- 'plugins/aid-orchestrator/scripts/tests/fixtures/**/docs/**')
   [ "$n" -gt 0 ]
+}
+
+# _other_machines <workflow dir> — every job whose machine is not literally ubuntu-latest (a label list, an
+# expression, a called workflow and a file yq cannot read included); returns 1 when there is no job to check
+_other_machines() {
+  local f out n=0
+  for f in "$1"/*.yml "$1"/*.yaml; do
+    [[ -f "$f" ]] || continue
+    out="$(yq -r '.jobs | to_entries | .[] | .key + "=" + (.value."runs-on" // "none" | @json)' "$f" 2>/dev/null)" && [[ -n "$out" ]] \
+      || { echo "$(basename "$f"): no readable job"; continue; }
+    n=$((n + 1)); grep -v '="ubuntu-latest"$' <<<"$out" | sed "s|^|$(basename "$f"): |" || true
+  done
+  [[ "$n" -gt 0 ]] || { echo "no workflow under $1"; return 1; }
+}
+
+@test "every workflow job runs on ubuntu-latest" {
+  run _other_machines "$(cd "$PLUGIN" && git rev-parse --show-toplevel)/.github/workflows"
+  [ "$status" -eq 0 ] && [ -z "$output" ] || { echo "$output"; return 1; }
+}
+
+@test "a job on any other machine is caught, and a directory with no workflow fails" {
+  local d="$BATS_TEST_TMPDIR/w" m; mkdir -p "$d"
+  run _other_machines "$d"; [ "$status" -eq 1 ]
+  for m in '[self-hosted, eco-dev]' self-hosted '${{ matrix.os }}' '[ubuntu-latest, big]' '{group: ours}' ubuntu-24.04; do
+    printf 'on: push\njobs:\n  ok:\n    runs-on: ubuntu-latest\n  other:\n    runs-on: %s\n' "$m" > "$d/a.yml"
+    run _other_machines "$d"; [[ "$output" == "a.yml: other="* && "${#lines[@]}" -eq 1 ]] || { echo "$m: $output"; return 1; }
+  done
+  printf 'on: push\njobs:\n  called:\n    uses: ./.github/workflows/x.yml\n' > "$d/a.yml"
+  run _other_machines "$d"; [[ "$output" == 'a.yml: called="none"' ]]
+  printf 'jobs: [\n' > "$d/a.yml"; run _other_machines "$d"; [[ "$output" == *"no readable job"* ]]
+}
+
+# _real_addresses <dir> — e-mail addresses under <dir> whose domain is not reserved for examples (RFC 2606):
+# anyone can own a domain that only looks invented, and a commit made by a test then carries their address.
+# Two strings of the fixtures only look like one: a decorator after \n and a keyframe selector.
+_real_addresses() {
+  local out
+  [[ -n "$(find "$1" -type f -print -quit)" ]] || { echo "no file under $1"; return 1; }
+  out="$(grep -rnoIE --exclude-dir=node_modules '[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+\.)+[A-Za-z]{2,}' "$1")" || true
+  grep -vE '@([A-Za-z0-9-]+\.)*(example\.(com|org|net)|example|invalid|test|localhost)$|:(n@app\.get|fadeout@body\.leaving)$' <<<"$out" | grep . || true
+}
+
+@test "every e-mail address in the tests is on a reserved domain" {
+  run _real_addresses "$PLUGIN/scripts/tests"
+  [ "$status" -eq 0 ] && [ -z "$output" ] || { echo "$output"; return 1; }
+}
+
+@test "an address on a domain somebody can own is caught" {
+  local d="$BATS_TEST_TMPDIR/m" a; mkdir -p "$d"
+  run _real_addresses "$d"; [ "$status" -eq 1 ]
+  for a in t@e''.com info@firma''.cz x@test''.local x@example''.cz x@myexample''.com x@example.com''.cz; do
+    printf 'ok@example.invalid a@b.example\ngit config user.email %s\n' "$a" > "$d/f.sh"
+    run _real_addresses "$d"; [[ "$output" == *":2:$a" && "${#lines[@]}" -eq 1 ]] || { echo "$a: $output"; return 1; }
+  done
+}
+
+@test "no script shortens a fraction of a second with date (+%3N): newer systems print it wrong, lib/aid-clock.sh reads it" {
+  run grep -rnE --include='*.sh' --exclude-dir=node_modules --exclude-dir=fixtures --exclude=aid-clock.sh 'date .*%[1-8]N' "$PLUGIN"
+  [ "$status" -eq 1 ] || { echo "$output"; return 1; }   # 1 = searched and found none; 2 would be a search that failed
 }

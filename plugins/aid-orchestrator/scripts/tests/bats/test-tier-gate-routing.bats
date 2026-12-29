@@ -8,14 +8,14 @@
 #
 #   * no merge-path profile includes a gate that runs the whole portfolio;
 #   * every merge-path gate that invokes the portfolio runner names a tier;
-#   * the nightly command and the nightly WORKFLOW have not drifted apart;
+#   * the nightly command runs the whole portfolio and measures it;
 #   * `release_quarantine` is still exactly `release` minus the quarantinable
 #     gate — the set equality `aid-plan-fsm.sh plan-finalize --stage gates`
 #     refuses to run without, and which this plan's own rewrite had to keep
 #     true rather than break in the same commit.
 #
 # Result count after any edit:
-#   bats --tap test-tier-gate-routing.bats | grep -cE '^(ok|not ok)'   # == 7
+#   bats --tap test-tier-gate-routing.bats | grep -cE '^(ok|not ok)'   # == 6
 
 load test-helpers.bash
 
@@ -30,13 +30,12 @@ setup() {
   # that reads green forever.
   EXEC_YAML="$TREE_ROOT/.aid-o/config/execution.yaml"
   TEMPLATE="$PLUGIN/defaults/execution.yaml"
-  WORKFLOW="$TREE_ROOT/.github/workflows/nightly-tests.yml"
   # The AID gate layer is only HALF the merge path: ci.yml's bash-tests job is
   # the gate GitHub actually enforces. P081 converted execution.yaml and left
   # ci.yml running the whole portfolio, and this suite could not see it because
   # it never opened the file. It does now.
   CI_WORKFLOW="$TREE_ROOT/.github/workflows/ci.yml"
-  export PLUGIN TREE_ROOT EXEC_YAML TEMPLATE WORKFLOW CI_WORKFLOW
+  export PLUGIN TREE_ROOT EXEC_YAML TEMPLATE CI_WORKFLOW
 }
 
 _need_project_config() {
@@ -106,29 +105,7 @@ _include_or_die() {
   [[ "$cmd" == *"--timing"* ]]
 }
 
-@test "5: the nightly workflow has not drifted from the nightly gate" {
-  [ -f "$WORKFLOW" ]
-  run grep -E 'schedule:|workflow_dispatch:' "$WORKFLOW"
-  [ "$status" -eq 0 ]
-  # The nightly invokes the runner THREE times on purpose: once untiered (the
-  # portfolio) and once per tier, to MEASURE each tier's budget against a real
-  # run. This test used to concatenate all three windows and assert the blob
-  # contained no "--tier" — so it started failing the day tier measurement was
-  # added, and it failed with status 127 rather than a message, because `fail`
-  # is not a bats builtin. Both bugs are why it says nothing useful today.
-  # So: find the PORTFOLIO invocation and judge that one. Comments are stripped
-  # first (this reads commands, not prose) and line continuations are joined.
-  local cmds portfolio
-  cmds="$(sed 's/#.*$//' "$WORKFLOW" \
-          | sed -e ':a' -e '/\\$/{N;s/\\\n[[:space:]]*/ /;ba' -e '}' \
-          | grep -F 'run-all-tests.sh' | grep -v -- '--list')"
-  [[ -n "$cmds" ]] || { echo "the nightly workflow never invokes the runner" >&2; return 1; }
-  portfolio="$(grep -v -- '--tier' <<<"$cmds")"
-  [[ -n "$portfolio" ]] || { echo "no untiered (full-portfolio) runner invocation in the nightly workflow" >&2; return 1; }
-  [[ "$portfolio" == *"--timing"* ]] || { echo "the nightly portfolio run does not pass --timing" >&2; return 1; }
-}
-
-@test "6: release_quarantine is still exactly release minus bats_all" {
+@test "5: release_quarantine is still exactly release minus bats_all" {
   _need_project_config
   expected="$(_include_or_die release | grep -v '^bats_all$' | sort | tr '\n' ' ')"
   actual="$(_include_or_die release_quarantine | sort | tr '\n' ' ')"
@@ -136,7 +113,7 @@ _include_or_die() {
   [ "$expected" = "$actual" ]
 }
 
-@test "7: the shipped template teaches tiers, not the whole portfolio" {
+@test "6: the shipped template teaches tiers, not the whole portfolio" {
   cmd="$(yq -r '.gates.tests_pass.command' "$TEMPLATE")"
   [[ "$cmd" == *"--tier t0"* ]]
   [[ "$cmd" == *"--tier t1"* ]]

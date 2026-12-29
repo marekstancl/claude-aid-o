@@ -351,7 +351,8 @@ Provenance goes in the header. `scripts/tests/tier-lint-allowlist.txt` holds
 sanctioned exceptions and is currently empty.
 
 The merge path is T0 + T1. The full portfolio runs nightly
-(`.github/workflows/nightly-tests.yml`), writes
+from the maintainer's scheduler on eco-dev, over a fresh clone of `main`
+(`services/scripts/aid-testy-denne.sh`, a private repository), writes
 `/opt/eco/data/aid-nightly/aid-orchestrator/<date>.json`, reports red once with
 a streak, and shows one line in `/aid-status`.
 

@@ -1785,19 +1785,6 @@ Zbytky 3.16.0 (vědomě nepostaveno, `docs/plans/2026-11-08-3160-uzaver.md` §Zm
 
 Ověřeno 26. 12. 2026: kontrola cesty v `/aid-status` ani doba posledního průchodu nenalezeny.
 
-### IMP-719 Měřicí úloha na GitHubu je červená a nikdo ji nečte
-- pro: agenti
-- priorita: nízká
-- zapsáno: 2026-12-22, agent
-- stav: čeká
-
-Dohledat dvě padající sady, nebo úlohu zrušit.
-
-#### Pro agenty
-**Měřicí úloha CI `merge-path-hosted-shadow` je červená a nikdo ji nečte** (22. 12. 2026). Padala už na main v T0, takže T1 na stroji GitHubu nikdy neběžel; po opravě (varování Pythonu, `gawk`, prohlížeč) projde 44 ze 46 sad T1. Zbývá `test-aid-fsm` (step-criteria: `--force` does not waive an absent point) a `test-plan-diff-step` (foreign-read bez repo_roots; effective timeout) - na eco-dev procházejí s mawk i gawk, příčina neznámá. Úloha neblokuje. Dohledat, nebo úlohu zrušit, když se přesun na stroje GitHubu nechystá. Nízká.
-
-Ověřeno 26. 12. 2026: úloha v CI je, příčina neznámá.
-
 ### IMP-730 Souhrn kalibrační kontroly se při chybě nevypíše
 - pro: agenti
 - priorita: nízká
@@ -2599,3 +2586,4 @@ Ověřeno 26. 12. 2026: pořadí v kódu to potvrzuje, živě nezkoušeno.
 - IMP-697 2026-10-17 Brána studia běží jen jednou
 - IMP-671 2026-10-03 Nápis v logu z písma
 - IMP-657 2026-09-27 Automatický režim se zapíše správně
+- IMP-719 2026-12-29 Měřicí úloha na GitHubu je červená a nikdo ji nečte - vyřešeno, příčina padajících sad je opravená a úloha je zrušená, kontroly před sloučením běží na strojích GitHubu

@@ -262,7 +262,7 @@ if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
   {
     printf -- '---\nid: P999\n---\n\n### Step 1: control\n\n**Files:**\n'
     printf -- '- Test: `plugins/aid-orchestrator/scripts/tests/bats/test-control.bats`\n'
-    printf -- '- Modify: `.github/workflows/nightly-tests.yml`\n'
+    printf -- '- Modify: `.github/workflows/ci.yml`\n'
     printf -- '- Modify: `docs/plans/control.md`\n'
   } > "$plan"
   derived="$(aid_standards_derive "$plan" "$root")"; rc=$?

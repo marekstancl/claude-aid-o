@@ -47,7 +47,7 @@ gates:
     # of from whichever files somebody remembered to exclude. The gate keeps
     # its NAME so every profile, registry row and historical baseline that
     # references it stays valid. What used to run here now runs nightly
-    # (gate:shell_pipeline_smoke below, .github/workflows/nightly-tests.yml).
+    # (gate:shell_pipeline_smoke below; the maintainer's scheduler, outside GitHub).
     command: "bash -c 'plugins/aid-orchestrator/scripts/tests/run-all-tests.sh --tier t0 && plugins/aid-orchestrator/scripts/tests/run-all-tests.sh --tier t1'"
     required: true
     # A docs-only fix does not re-run the tests at plan-final (P101: 5 attempts,
@@ -164,8 +164,7 @@ gates:
     # `--include-delegated`; delegation was removed 2026-08-14.) The nightly is
     # the one run that owes every
     # suite a measurement.
-    # .github/workflows/nightly-tests.yml runs the same selection, and
-    # test-tier-gate-routing.bats asserts the two do not drift apart.
+    # The scheduled night runs the same selection (CONTRIBUTING.md, "Test tiers").
     command: bash plugins/aid-orchestrator/scripts/tests/run-all-tests.sh --timing
     required: false
     # 1900s -> 7200s (2026-08-04). A real audit cut this gate off at 2001s with

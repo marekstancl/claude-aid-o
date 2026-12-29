@@ -1870,11 +1870,11 @@ so nobody mistakes it for a complete one.
 
 ### What the nightly does
 
-`.github/workflows/nightly-tests.yml` runs T2, then:
+The night runs the whole portfolio from the maintainer's scheduler, over a fresh clone of `main`, then:
 
 * writes `/opt/eco/data/aid-nightly/aid-orchestrator/<date>.json` plus
   `latest.json` — a shared HOST path, deliberately NOT under `.aid-o/`, because
-  the CI job runs in the runner's own checkout where `.aid-o/work/` is
+  the job runs in its own throw-away clone where `.aid-o/work/` is
   gitignored and nothing written there could ever be read from your checkout;
 * retries each failing suite exactly ONCE — passing on the retry makes it
   `flaky`, which is quarantined (`aid-test-quarantine.sh`) rather than counted
@@ -1885,10 +1885,10 @@ so nobody mistakes it for a complete one.
   over-budget merge path, and a nightly that silently STOPPED running each
   render as their own finding.
 
-To prove a repaired suite on the runner without the whole night, dispatch only that suite over your branch:
-`gh workflow run nightly-tests.yml --ref <branch> -f suites="test-a test-b"`. It writes no nightly result. The runner
-starts jobs with SIGPIPE ignored, your shell does not: `(trap '' PIPE; bats <suite>)` reproduces a failure seen only
-there. A test server never draws its own port: `serve_static` / `free_port` in `test-helpers.bash`.
+To prove a repaired suite without the whole night, run only that suite in your own checkout:
+`plugins/aid-orchestrator/scripts/tests/run-all-tests.sh --only <suite>`. It writes no nightly result. The scheduled
+night takes `main` and nothing else. A CI runner starts jobs with SIGPIPE ignored, your shell does not:
+`(trap '' PIPE; bats <suite>)` reproduces a failure seen only there. A test server never draws its own port: `serve_static` / `free_port` in `test-helpers.bash`.
 
 ### The selector's honesty check
 
