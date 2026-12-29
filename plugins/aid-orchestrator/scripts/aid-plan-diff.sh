@@ -61,6 +61,8 @@ source "${SCRIPT_DIR}/lib/aid-decision-card.sh"   # aid_pm_card_check — a defe
 source "${SCRIPT_DIR}/lib/aid-repo-roots.sh"      # aid_rr_path, aid_rr_text — a foreign point reads the plan's worktree (P112)
 # shellcheck source=lib/aid-unmeasured.sh
 source "${SCRIPT_DIR}/lib/aid-unmeasured.sh"      # AID_PD_UNMEASURED_RE
+# shellcheck source=lib/aid-clock.sh
+source "${SCRIPT_DIR}/lib/aid-clock.sh"           # aid_now_ms
 
 PLUGIN_VERSION="${PLUGIN_VERSION:-v2.67.0}"
 
@@ -309,7 +311,7 @@ run_pattern() {
   t="$(_pd_effective_timeout "$t")"
 
   local start_ms end_ms duration_ms
-  start_ms=$(date +%s%3N)
+  start_ms=$(aid_now_ms)
 
   local verdict evidence
   # Defensive: expected_exit must be an integer. Coerce non-numeric / empty to 0.
@@ -384,8 +386,9 @@ run_pattern() {
       ;;
   esac
 
-  end_ms=$(date +%s%3N)
+  end_ms=$(aid_now_ms)
   duration_ms=$((end_ms - start_ms))
+  (( duration_ms >= 0 )) || duration_ms=0   # the clock was set back while the point ran: its verdict still stands
 
   # Use ASCII Unit Separator (0x1f) — `evidence` may contain "|" or ":".
   printf '%s\x1f%s\x1f%s\n' "$verdict" "$evidence" "$duration_ms"
@@ -499,6 +502,11 @@ while IFS= read -r line; do
     verdict=absent; evidence="the plan's foreign worktree is gone: ${file:-$cmd} (reason=foreign_worktree_missing)"; duration_ms=0
   else
     IFS=$'\x1f' read -r verdict evidence duration_ms <<< "$(run_pattern "$pat_type" "$cmd" "$file" "$regex" "$expected_exit" "$ac_timeout" "$ac_label")"
+    # Runner-crash belt: run_pattern died mid-way (empty or broken fields). The point was not measured — absent with
+    # its own reason (lib/aid-unmeasured.sh), never skipped: a skipped row lets the step advance.
+    if ! [[ "$verdict" =~ ^(present|absent|skipped)$ && "$duration_ms" =~ ^[0-9]+$ ]]; then
+      verdict=absent; evidence="the point's run returned no result (reason=runner_error)"; duration_ms=0
+    fi
     evidence+="${fnote}${subnote}"
   fi
   # 3.16.0: a met point whose command cannot pass is replaced, never edited in the plan — said in its own field (the
@@ -510,13 +518,6 @@ while IFS= read -r line; do
   [[ "$verdict" == "present" ]] && present_count=$((present_count + 1))
   [[ "$verdict" == "absent"  ]] && absent_count=$((absent_count + 1))
   [[ "$verdict" == "skipped" ]] && skipped_count=$((skipped_count + 1))
-
-  # Runner-crash belt: if run_pattern died mid-way (empty fields), record a
-  # skipped row instead of passing invalid JSON to --argjson (PM fix 2026-07-08).
-  if ! [[ "$duration_ms" =~ ^[0-9]+$ ]]; then
-    verdict="skipped"; evidence="runner_error: pattern produced no result"; duration_ms=0
-    skipped_count=$((skipped_count + 1))
-  fi
 
   # NOTE: jq reserves `label` as a keyword (label/break syntax), so we pass it
   # as $lbl. Same for `verdict` — rename to $vrd defensively.
@@ -574,8 +575,8 @@ if [[ "$SCOPE" == step && -f "${STEP_DIR}/deferred.json" ]]; then
   absent_count="$(jq '[.[] | select(.verdict == "absent" and .deferred == null)] | length' <<< "$results_json")"
 fi
 
-# `pass` means EVERY criterion was checked and found. A skipped criterion (prose,
-# or a pattern that produced no result) makes the run `partial`, however many
+# `pass` means EVERY criterion was checked and found. A skipped criterion (prose)
+# makes the run `partial`, however many
 # others passed: ACTA P024 read `pass` with 4 of 9 criteria never looked at. A
 # criterion with no result row at all is a broken run, never a pass.
 overall="pass"

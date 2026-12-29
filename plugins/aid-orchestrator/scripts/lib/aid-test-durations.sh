@@ -58,6 +58,8 @@ _AID_TD_LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "${_AID_TD_LIB_DIR}/aid-roots.sh"
 # shellcheck source=aid-test-tier.sh
 source "${_AID_TD_LIB_DIR}/aid-test-tier.sh"   # discovery, for aid_durations_by_suite
+# shellcheck source=aid-clock.sh
+source "${_AID_TD_LIB_DIR}/aid-clock.sh"       # aid_now_iso_ms
 
 AID_DURATIONS_REL="${AID_DURATIONS_REL:-.aid-o/work/test-durations.jsonl}"
 
@@ -125,7 +127,7 @@ aid_durations_append() {
   line="$(jq -nc --arg suite "$suite" --arg runner "$runner" \
     --argjson duration_ms "$duration_ms" --argjson exit_code "$exit_code" \
     --arg source "$source" --argjson cases "$cases" --argjson censored "$censored" \
-    --arg at "$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)" \
+    --arg at "$(aid_now_iso_ms)" \
     --arg host "$(hostname 2>/dev/null || echo unknown)" \
     '{suite:$suite, runner:$runner, duration_ms:$duration_ms, cases:$cases,
       exit_code:$exit_code, source:$source, censored:$censored,

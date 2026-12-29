@@ -89,6 +89,8 @@ source "${SCRIPT_DIR}/lib/aid-stage-log.sh"
 source "${SCRIPT_DIR}/lib/aid-run-gates-report.sh"
 # shellcheck source=lib/aid-gate-row.sh
 source "${SCRIPT_DIR}/lib/aid-gate-row.sh"
+# shellcheck source=lib/aid-clock.sh
+source "${SCRIPT_DIR}/lib/aid-clock.sh"
 # shellcheck source=lib/aid-resume-artifact.sh
 # THE shared continuation vocabulary (artifact basename, revision pair,
 # pending-pointer resolution, gate-row binding key). Sourced fail-CLOSED: this
@@ -205,7 +207,7 @@ run_gate() {
   local log_file="${4:-/dev/null}"
 
   local start_ms started_at
-  start_ms=$(date +%s%3N)
+  start_ms=$(aid_now_ms)
   started_at=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
 
   local output exit_code=0
@@ -218,7 +220,7 @@ run_gate() {
             LC_ALL=C timeout "$timeout_s" bash -c "$command" </dev/null 2>&1) || exit_code=$?
 
   local end_ms completed_at
-  end_ms=$(date +%s%3N)
+  end_ms=$(aid_now_ms)
   completed_at=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
   local duration_ms=$(( end_ms - start_ms ))
 

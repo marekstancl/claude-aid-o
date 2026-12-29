@@ -403,3 +403,29 @@ _verdicts() { jq -c '[.results[] | .verdict]' "$1"; }
   [[ "$ev" == *"exit=2"* ]]   # 7 = the command found the raw value in a file while it ran
   ! grep -rqa --exclude-dir=.aid-o --exclude=execution.yaml hunter2-canary "$ROOT" "$TMPDIR"
 }
+
+# _date_shim <lines of the case for a millisecond read> — a date in front of PATH that answers reads of the
+# epoch with a fraction (+%s%N, +%s%3N) from the case and passes everything else to the real one
+_date_shim() {
+  mkdir -p "$ROOT/shim"
+  printf '#!/usr/bin/env bash\ncase "$*" in\n  +%%s%%*N) n=$(cat "%s/n" 2>/dev/null || echo 0); echo $((n + 1)) > "%s/n"\n    %s ;;\n  *) exec %s "$@" ;;\nesac\n' \
+    "$ROOT" "$ROOT" "$1" "$(command -v date)" > "$ROOT/shim/date"
+  chmod +x "$ROOT/shim/date"
+}
+
+@test "clock: a point whose measured time comes out negative keeps its verdict, a failing one still refuses" {
+  _pj "1:AC1,AC2"
+  _date_shim 'echo "$((1798527697 - n))500000000"'
+  PATH="$ROOT/shim:$PATH" _run --step 0
+  [ "$status" -eq 1 ]
+  [ "$(_out 0 | jq -c '[.results[] | [.verdict, .duration_ms]]')" = '[["present",0],["skipped",0],["absent",0]]' ] || { _out 0; return 1; }
+}
+
+@test "runner: a point whose run returns no result is absent and unmeasured, never skipped" {
+  _pj "1:AC1"
+  _date_shim 'echo not-a-number'
+  PATH="$ROOT/shim:$PATH" _run --step 0
+  [ "$status" -eq 1 ]
+  [ "$(_out 0 | jq -c '.results[0] | [.verdict, .reason, .unmeasured]')" = '["absent","runner_error",true]' ] || { _out 0; return 1; }
+  [ "$(_out 0 | jq -r .overall_verdict)" = fail ]
+}

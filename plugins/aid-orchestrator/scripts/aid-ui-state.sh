@@ -242,7 +242,9 @@ CHAPTERS=" produkt podklady vize logo barvy typografie smer komponenty platformy
 usage() { echo "ERROR: aid-ui-state.sh: ${1:-usage}; see the header of this script" >&2; exit 2; }
 die() { echo "ERROR: aid-ui-state.sh: $1" >&2; exit 1; }
 today() { date -u +%Y-%m-%d; }
-now() { date -u +%Y-%m-%dT%H:%M:%S.%3NZ; }
+# shellcheck source=lib/aid-clock.sh
+source "$HERE/lib/aid-clock.sh"
+now() { aid_now_iso_ms; }
 
 (( $# >= 2 )) || usage "need <verb> <project>"
 VERB="$1"; PROJECT="$2"; shift 2

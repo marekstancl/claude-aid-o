@@ -2,12 +2,13 @@
 # aid-unmeasured.sh — which brief points were NOT measured (P112 Step 2).
 #
 # A point the measurer could not run (no isolation, no verification env, a
-# stripped or unset variable, or its time limit ran out) keeps verdict
+# stripped or unset variable, its time limit ran out, or its run returned no
+# result) keeps verdict
 # `absent` in plan-diff.json but is UNMEASURED: increment-step and the close
 # name it as such, never as a missing change and never as verified. One list,
 # read by aid-plan-diff.sh, aid-release-policy.sh and aid-fsm.sh.
 
-AID_PD_UNMEASURED_RE='^(no_isolation|no_verification_env|verification_env_unset|env_stripped|timeout)'
+AID_PD_UNMEASURED_RE='^(no_isolation|no_verification_env|verification_env_unset|env_stripped|timeout|runner_error)'
 
 # aid_pd_unmeasured_line <row-json> — the one sentence for an unmeasured row.
 aid_pd_unmeasured_line() {

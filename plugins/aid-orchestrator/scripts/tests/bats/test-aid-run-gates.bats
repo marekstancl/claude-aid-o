@@ -1067,13 +1067,13 @@ gates:
     max_retries: 0
 YAML
   local start_ms end_ms
-  start_ms=$(date +%s%3N)
+  start_ms=${EPOCHREALTIME/[.,]/}
   run "$RUN_GATES" run-all "$EXEC_YAML" "E-X" "R-1" --report-file "$REPORT"
-  end_ms=$(date +%s%3N)
+  end_ms=${EPOCHREALTIME/[.,]/}
   [ "$status" -ne 0 ]
   # The whole run (about 1.8 s of runner overhead around the gate) ends before
   # the 5 s sleep could have: the deadline cut it, nothing waited it out.
-  [ $((end_ms - start_ms)) -lt 5000 ]
+  [ $(((end_ms - start_ms) / 1000)) -lt 5000 ]
   run jq -r '[.gates.slow.status, .gates.slow.reason, (.gates.slow.exit_code|tostring)] | join("|")' "$REPORT"
   [ "$output" = "fail|job_timeout|124" ]
   # The gate itself: job_timeout in under 4 s.

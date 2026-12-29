@@ -305,6 +305,8 @@ fi
 # ---------------------------------------------------------------------------
 # shellcheck source=../lib/aid-test-tier.sh
 source "$SCRIPT_DIR/../lib/aid-test-tier.sh"
+# shellcheck source=../lib/aid-clock.sh
+source "$SCRIPT_DIR/../lib/aid-clock.sh"
 declare -A SUITE_TIER=()
 TAGGED_COUNT=0
 UNTAGGED_SUITES=()
@@ -490,7 +492,7 @@ for suite in "${SUITES[@]}"; do
   suite_exit=0; SUITE_PARALLEL=0
   bats_missing_hard_fail=0
   wall_start_ms=0
-  [[ "$TIMING" -eq 1 ]] && wall_start_ms="$(date -u +%s%3N)"
+  [[ "$TIMING" -eq 1 ]] && wall_start_ms="$(aid_now_ms)"
   if [[ "$is_bats" -eq 1 ]]; then
     # bats test: requires bats binary. A missing binary is a HARD FAILURE,
     # not a green skip — every bats suite in the repo used to report green
@@ -535,7 +537,7 @@ for suite in "${SUITES[@]}"; do
   if [[ "$TIMING" -eq 1 ]]; then
     record_suite_duration "$suite" \
       "$([[ "$is_bats" -eq 1 ]] && echo bats || echo sh)" \
-      "$(( $(date -u +%s%3N) - wall_start_ms ))" "$suite_exit" "$suite_output" \
+      "$(( $(aid_now_ms) - wall_start_ms ))" "$suite_exit" "$suite_output" \
       "$([[ "$bats_missing_hard_fail" -eq 1 ]] && echo true || echo false)"
   fi
 
