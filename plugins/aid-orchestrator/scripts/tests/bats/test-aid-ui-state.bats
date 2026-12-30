@@ -1558,8 +1558,8 @@ decide_payload() {
 }
 
 @test "P108 method: a kind with null in the map refuses until the PM's no_method answer, then writes the waiver with its mode" {
-  D="$T/plug"; mkdir -p "$D/scripts" "$D/skills/ui-design" "$D/lib/aid-ui-studio"
-  cp "$SCRIPT" "$D/scripts/"; cp -r "$PAGE" "$D/skills/ui-design/brand-page"; cp "$BATS_TEST_DIRNAME/../../../lib/aid-ui-studio/server.py" "$D/lib/aid-ui-studio/"
+  D="$T/plug"; mkdir -p "$D/scripts/lib" "$D/skills/ui-design" "$D/lib/aid-ui-studio"
+  cp "$SCRIPT" "$D/scripts/"; cp "$(dirname "$SCRIPT")/lib/aid-clock.sh" "$D/scripts/lib/"; cp -r "$PAGE" "$D/skills/ui-design/brand-page"; cp "$BATS_TEST_DIRNAME/../../../lib/aid-ui-studio/server.py" "$D/lib/aid-ui-studio/"
   jq '.methods.vision = null' "$BATS_TEST_DIRNAME/../../../skills/ui-design/sections.json" > "$D/skills/ui-design/sections.json"
   run "$D/scripts/aid-ui-state.sh" method "$PROJ" vision; [ "$status" -eq 1 ]; [[ "$output" == *"no_method@vision"* ]]
   [ ! -e "$PROJ/.aid-ui/method/vision.json" ]
